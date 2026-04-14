@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Domain, domains } from "@/data/biasData";
 
 interface Props {
@@ -8,6 +9,8 @@ interface Props {
 const domainList = Object.values(domains);
 
 export default function DomainSelector({ selected, onSelect }: Props) {
+  const { t } = useTranslation();
+
   return (
     <div className="flex gap-3">
       {domainList.map((d) => (
@@ -21,7 +24,7 @@ export default function DomainSelector({ selected, onSelect }: Props) {
           }`}
         >
           <span className="text-lg">{d.icon}</span>
-          <span>{d.label}</span>
+          <span>{t(`domains.${d.id}`)}</span>
         </button>
       ))}
     </div>

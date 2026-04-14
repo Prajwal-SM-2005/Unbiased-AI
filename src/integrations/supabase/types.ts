@@ -14,16 +14,287 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      alerts: {
+        Row: {
+          created_at: string
+          id: string
+          is_read: boolean | null
+          message: string
+          metadata: Json | null
+          severity: string
+          title: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_read?: boolean | null
+          message: string
+          metadata?: Json | null
+          severity?: string
+          title: string
+          type: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_read?: boolean | null
+          message?: string
+          metadata?: Json | null
+          severity?: string
+          title?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      audit_logs: {
+        Row: {
+          action: string
+          created_at: string
+          details: Json | null
+          entity_id: string | null
+          entity_type: string
+          id: string
+          ip_address: string | null
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          details?: Json | null
+          entity_id?: string | null
+          entity_type: string
+          id?: string
+          ip_address?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          details?: Json | null
+          entity_id?: string | null
+          entity_type?: string
+          id?: string
+          ip_address?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      bias_reports: {
+        Row: {
+          created_at: string
+          dataset_id: string | null
+          domain: string
+          fairness_metrics: Json | null
+          id: string
+          mitigation_applied: boolean | null
+          mitigation_method: string | null
+          mitigation_results: Json | null
+          report_data: Json
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          dataset_id?: string | null
+          domain: string
+          fairness_metrics?: Json | null
+          id?: string
+          mitigation_applied?: boolean | null
+          mitigation_method?: string | null
+          mitigation_results?: Json | null
+          report_data?: Json
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          dataset_id?: string | null
+          domain?: string
+          fairness_metrics?: Json | null
+          id?: string
+          mitigation_applied?: boolean | null
+          mitigation_method?: string | null
+          mitigation_results?: Json | null
+          report_data?: Json
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bias_reports_dataset_id_fkey"
+            columns: ["dataset_id"]
+            isOneToOne: false
+            referencedRelation: "datasets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      datasets: {
+        Row: {
+          column_count: number | null
+          created_at: string
+          domain: string
+          file_path: string
+          file_size: number | null
+          id: string
+          metadata: Json | null
+          name: string
+          row_count: number | null
+          sensitive_attribute: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          column_count?: number | null
+          created_at?: string
+          domain: string
+          file_path: string
+          file_size?: number | null
+          id?: string
+          metadata?: Json | null
+          name: string
+          row_count?: number | null
+          sensitive_attribute?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          column_count?: number | null
+          created_at?: string
+          domain?: string
+          file_path?: string
+          file_size?: number | null
+          id?: string
+          metadata?: Json | null
+          name?: string
+          row_count?: number | null
+          sensitive_attribute?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      model_versions: {
+        Row: {
+          accuracy_metrics: Json | null
+          created_at: string
+          description: string | null
+          domain: string
+          fairness_metrics: Json | null
+          id: string
+          is_active: boolean | null
+          name: string
+          thresholds: Json | null
+          updated_at: string
+          user_id: string
+          version: string
+        }
+        Insert: {
+          accuracy_metrics?: Json | null
+          created_at?: string
+          description?: string | null
+          domain: string
+          fairness_metrics?: Json | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          thresholds?: Json | null
+          updated_at?: string
+          user_id: string
+          version: string
+        }
+        Update: {
+          accuracy_metrics?: Json | null
+          created_at?: string
+          description?: string | null
+          domain?: string
+          fairness_metrics?: Json | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          thresholds?: Json | null
+          updated_at?: string
+          user_id?: string
+          version?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          display_name: string | null
+          id: string
+          organization: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          organization?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          organization?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "analyst" | "viewer"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +421,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "analyst", "viewer"],
+    },
   },
 } as const

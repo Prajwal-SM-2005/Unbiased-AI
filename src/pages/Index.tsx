@@ -5,6 +5,12 @@ import StatsBar from "@/components/StatsBar";
 import RepresentationPanel from "@/components/RepresentationPanel";
 import FairnessPanel from "@/components/FairnessPanel";
 import MitigationPanel from "@/components/MitigationPanel";
+import CsvUploader from "@/components/CsvUploader";
+import AuditTrailPanel from "@/components/AuditTrailPanel";
+import AlertsPanel from "@/components/AlertsPanel";
+import ModelVersionPanel from "@/components/ModelVersionPanel";
+import UserMenu from "@/components/UserMenu";
+import { logAuditEvent } from "@/hooks/useAuditLog";
 import { Shield } from "lucide-react";
 
 export default function Index() {
@@ -18,9 +24,16 @@ export default function Index() {
     setMitigated(false);
   };
 
+  const handleMitigate = async () => {
+    setMitigated(true);
+    await logAuditEvent("mitigation_applied", "domain", undefined, {
+      domain: selectedDomain,
+      method: "threshold_calibration",
+    });
+  };
+
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
       <header className="border-b border-border/50 bg-card/50 backdrop-blur-md sticky top-0 z-50">
         <div className="container max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -32,15 +45,17 @@ export default function Index() {
               <p className="text-xs text-muted-foreground">Unbiased AI Decision System</p>
             </div>
           </div>
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span className="w-2 h-2 rounded-full bg-accent animate-pulse" />
-            Fairness Audit Active
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span className="w-2 h-2 rounded-full bg-accent animate-pulse" />
+              Fairness Audit Active
+            </div>
+            <UserMenu />
           </div>
         </div>
       </header>
 
       <main className="container max-w-7xl mx-auto px-6 py-8 space-y-6">
-        {/* Hero */}
         <div className="animate-fade-in">
           <h2 className="text-3xl font-extrabold gradient-text-primary mb-2">
             Fairness Audit Dashboard
@@ -50,24 +65,32 @@ export default function Index() {
           </p>
         </div>
 
-        {/* Domain Selector */}
         <DomainSelector selected={selectedDomain} onSelect={handleDomainChange} />
 
-        {/* Domain description */}
         <div className="glass-card px-5 py-3 text-sm text-muted-foreground border-l-2 border-primary/50">
           {domain.description}
         </div>
 
-        {/* Stats */}
+        {/* CSV Upload */}
+        <CsvUploader domain={selectedDomain} />
+
         <StatsBar domain={domain} mitigated={mitigated} />
 
-        {/* Pipeline */}
         <div className="grid grid-cols-2 gap-6">
           <RepresentationPanel domain={domain} />
           <FairnessPanel domain={domain} />
         </div>
 
-        <MitigationPanel domain={domain} mitigated={mitigated} onMitigate={() => setMitigated(true)} />
+        <MitigationPanel domain={domain} mitigated={mitigated} onMitigate={handleMitigate} />
+
+        {/* Model Versions & Alerts */}
+        <div className="grid grid-cols-2 gap-6">
+          <ModelVersionPanel domain={selectedDomain} />
+          <AlertsPanel />
+        </div>
+
+        {/* Audit Trail */}
+        <AuditTrailPanel />
 
         {/* Audit footer */}
         <div className="glass-card p-4 flex items-center justify-between text-xs text-muted-foreground">

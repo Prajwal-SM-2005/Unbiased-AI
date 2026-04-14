@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { DomainConfig, getTotalSamples, getMinorityRatio, getFNR, getMitigatedFNR } from "@/data/biasData";
 import { Database, Users, AlertTriangle, Shield } from "lucide-react";
 
@@ -7,16 +8,17 @@ interface Props {
 }
 
 export default function StatsBar({ domain, mitigated }: Props) {
+  const { t } = useTranslation();
   const total = getTotalSamples(domain);
   const ratio = getMinorityRatio(domain);
   const worstGroup = domain.groups.reduce((a, b) => (getFNR(a) > getFNR(b) ? a : b));
   const worstFNR = mitigated ? getMitigatedFNR(worstGroup) : getFNR(worstGroup);
 
   const stats = [
-    { label: "Total Samples", value: total.toLocaleString(), icon: Database, color: "text-primary" },
-    { label: "Groups Analyzed", value: domain.groups.length.toString(), icon: Users, color: "text-chart-4" },
-    { label: "Minority Ratio", value: `${(ratio * 100).toFixed(1)}%`, icon: AlertTriangle, color: ratio < 0.25 ? "text-warning" : "text-success" },
-    { label: `Worst FNR${mitigated ? " (Fixed)" : ""}`, value: `${(worstFNR * 100).toFixed(0)}%`, icon: Shield, color: mitigated ? "text-success" : "text-destructive" },
+    { label: t("stats.totalSamples"), value: total.toLocaleString(), icon: Database, color: "text-primary" },
+    { label: t("stats.minorityRatio"), value: `${(ratio * 100).toFixed(1)}%`, icon: AlertTriangle, color: ratio < 0.25 ? "text-warning" : "text-success" },
+    { label: t("stats.maxFnr"), value: `${(worstFNR * 100).toFixed(0)}%`, icon: Shield, color: mitigated ? "text-success" : "text-destructive" },
+    { label: t("stats.disparity"), value: domain.groups.length.toString(), icon: Users, color: "text-chart-4" },
   ];
 
   return (

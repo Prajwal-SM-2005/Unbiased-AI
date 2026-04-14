@@ -1,4 +1,5 @@
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
+import { useTranslation } from "react-i18next";
 import { DomainConfig, getRepresentationData, getTotalSamples, getMinorityRatio } from "@/data/biasData";
 import { AlertTriangle, CheckCircle } from "lucide-react";
 
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export default function RepresentationPanel({ domain }: Props) {
+  const { t } = useTranslation();
   const data = getRepresentationData(domain);
   const total = getTotalSamples(domain);
   const ratio = getMinorityRatio(domain);
@@ -26,61 +28,38 @@ export default function RepresentationPanel({ domain }: Props) {
       <div className="flex items-center gap-2 mb-1">
         <div className="w-2 h-2 rounded-full bg-primary" />
         <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-          Step 1
+          {t("representation.step")}
         </h3>
       </div>
-      <h2 className="text-lg font-bold text-foreground mb-4">Detect Representation Bias</h2>
+      <h2 className="text-lg font-bold text-foreground mb-4">{t("representation.title")}</h2>
 
       <div className="grid grid-cols-2 gap-6">
         <div className="flex items-center justify-center">
           <ResponsiveContainer width="100%" height={220}>
             <PieChart>
-              <Pie
-                data={data}
-                cx="50%"
-                cy="50%"
-                innerRadius={55}
-                outerRadius={90}
-                paddingAngle={2}
-                dataKey="value"
-                stroke="none"
-              >
+              <Pie data={data} cx="50%" cy="50%" innerRadius={55} outerRadius={90} paddingAngle={2} dataKey="value" stroke="none">
                 {data.map((_, i) => (
                   <Cell key={i} fill={COLORS[i % COLORS.length]} />
                 ))}
               </Pie>
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: "hsl(220, 18%, 12%)",
-                  border: "1px solid hsl(220, 14%, 22%)",
-                  borderRadius: "8px",
-                  color: "hsl(210, 20%, 95%)",
-                  fontSize: "13px",
-                }}
-              />
+              <Tooltip contentStyle={{ backgroundColor: "hsl(220, 18%, 12%)", border: "1px solid hsl(220, 14%, 22%)", borderRadius: "8px", color: "hsl(210, 20%, 95%)", fontSize: "13px" }} />
             </PieChart>
           </ResponsiveContainer>
         </div>
 
         <div className="flex flex-col justify-center gap-3">
           <div className="glass-card p-3">
-            <span className="text-xs text-muted-foreground">Total Samples</span>
+            <span className="text-xs text-muted-foreground">{t("representation.totalSamples")}</span>
             <p className="text-2xl font-bold text-foreground">{total.toLocaleString()}</p>
           </div>
           <div className="glass-card p-3">
-            <span className="text-xs text-muted-foreground">Minority Ratio</span>
+            <span className="text-xs text-muted-foreground">{t("representation.minorityRatio")}</span>
             <p className="text-2xl font-bold text-foreground">{(ratio * 100).toFixed(1)}%</p>
           </div>
-          <div
-            className={`flex items-center gap-2 p-3 rounded-lg border ${
-              hasBias
-                ? "bg-warning/10 border-warning/30 text-warning"
-                : "bg-success/10 border-success/30 text-success"
-            }`}
-          >
+          <div className={`flex items-center gap-2 p-3 rounded-lg border ${hasBias ? "bg-warning/10 border-warning/30 text-warning" : "bg-success/10 border-success/30 text-success"}`}>
             {hasBias ? <AlertTriangle size={16} /> : <CheckCircle size={16} />}
             <span className="text-sm font-medium">
-              {hasBias ? "Under-represented groups detected" : "Representation is balanced"}
+              {hasBias ? t("representation.biasDetected") : t("representation.balanced")}
             </span>
           </div>
         </div>

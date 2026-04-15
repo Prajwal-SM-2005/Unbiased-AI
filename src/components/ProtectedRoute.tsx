@@ -19,7 +19,7 @@ export default function ProtectedRoute({ children, requiredRole }: Props) {
   }
 
   if (!user) return <Navigate to="/auth" replace />;
-  if (requiredRole && !hasRole(requiredRole)) return <Navigate to="/" replace />;
+  if (requiredRole && !hasRole(requiredRole)) return <Navigate to="/dashboard" replace />;
 
   return <>{children}</>;
 }

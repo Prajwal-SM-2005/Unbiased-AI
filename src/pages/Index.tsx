@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Domain, domains } from "@/data/biasData";
 import DomainSelector from "@/components/DomainSelector";
@@ -10,10 +11,11 @@ import CsvUploader from "@/components/CsvUploader";
 import AuditTrailPanel from "@/components/AuditTrailPanel";
 import AlertsPanel from "@/components/AlertsPanel";
 import ModelVersionPanel from "@/components/ModelVersionPanel";
+import JobScreeningDemo from "@/components/JobScreeningDemo";
 import UserMenu from "@/components/UserMenu";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { logAuditEvent } from "@/hooks/useAuditLog";
-import { Shield } from "lucide-react";
+import { Shield, Home, FileSearch } from "lucide-react";
 
 export default function Index() {
   const { t } = useTranslation();

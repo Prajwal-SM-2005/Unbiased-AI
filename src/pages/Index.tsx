@@ -98,6 +98,15 @@ export default function Index() {
 
         <AuditTrailPanel />
 
+        {/* AI Resume Screener */}
+        <div className="glass-card p-6">
+          <div className="flex items-center gap-2 mb-4">
+            <FileSearch size={20} className="text-primary" />
+            <h3 className="text-lg font-bold">AI Resume Screener — Bias Detection</h3>
+          </div>
+          <JobScreeningDemo />
+        </div>
+
         <div className="glass-card p-4 flex items-center justify-between text-xs text-muted-foreground">
           <span>{t("footer.sensitiveAttr")}: <span className="text-foreground font-medium">{domain.sensitiveAttribute}</span></span>
           <span>{t("footer.pipeline")}</span>

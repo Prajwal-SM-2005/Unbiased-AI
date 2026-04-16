@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Domain, domains } from "@/data/biasData";
 import DomainSelector from "@/components/DomainSelector";
@@ -10,10 +11,11 @@ import CsvUploader from "@/components/CsvUploader";
 import AuditTrailPanel from "@/components/AuditTrailPanel";
 import AlertsPanel from "@/components/AlertsPanel";
 import ModelVersionPanel from "@/components/ModelVersionPanel";
+import JobScreeningDemo from "@/components/JobScreeningDemo";
 import UserMenu from "@/components/UserMenu";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { logAuditEvent } from "@/hooks/useAuditLog";
-import { Shield } from "lucide-react";
+import { Shield, Home, FileSearch } from "lucide-react";
 
 export default function Index() {
   const { t } = useTranslation();
@@ -49,6 +51,9 @@ export default function Index() {
             </div>
           </div>
           <div className="flex items-center gap-4">
+            <Link to="/" className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors">
+              <Home size={14} /> Home
+            </Link>
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <span className="w-2 h-2 rounded-full bg-accent animate-pulse" />
               {t("header.auditActive")}
@@ -92,6 +97,15 @@ export default function Index() {
         </div>
 
         <AuditTrailPanel />
+
+        {/* AI Resume Screener */}
+        <div className="glass-card p-6">
+          <div className="flex items-center gap-2 mb-4">
+            <FileSearch size={20} className="text-primary" />
+            <h3 className="text-lg font-bold">AI Resume Screener — Bias Detection</h3>
+          </div>
+          <JobScreeningDemo />
+        </div>
 
         <div className="glass-card p-4 flex items-center justify-between text-xs text-muted-foreground">
           <span>{t("footer.sensitiveAttr")}: <span className="text-foreground font-medium">{domain.sensitiveAttribute}</span></span>

@@ -2,8 +2,11 @@ import { useState, useRef, useMemo } from "react";
 import {
   Upload, Search, BarChart3, SlidersHorizontal, User, Code2,
   GraduationCap, Briefcase, AlertTriangle, CheckCircle, XCircle,
-  ArrowRight, RotateCcw, FileText, X, Trophy, Target
+  ArrowRight, RotateCcw, FileText, X, Trophy, Target,
+  Save, Download, FileJson
 } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 import ScrollReveal from "./ScrollReveal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

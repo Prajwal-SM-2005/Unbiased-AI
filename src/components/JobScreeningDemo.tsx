@@ -1,13 +1,32 @@
-import { useState } from "react";
-import { useTranslation } from "react-i18next";
+import { useState, useRef, useMemo } from "react";
 import {
-  Upload, Search, BarChart3, SlidersHorizontal, User,
+  Upload, Search, BarChart3, SlidersHorizontal, User, Code2,
   GraduationCap, Briefcase, AlertTriangle, CheckCircle, XCircle,
-  ArrowRight
+  ArrowRight, RotateCcw, FileText, X, Trophy, Target
 } from "lucide-react";
 import ScrollReveal from "./ScrollReveal";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+type Domain = "software" | "data" | "design" | "marketing" | "finance";
+
+const DOMAINS: { id: Domain; label: string; skills: string[] }[] = [
+  { id: "software", label: "Software Engineering", skills: ["JavaScript", "Python", "System Design", "Git", "Testing"] },
+  { id: "data", label: "Data Science", skills: ["Python", "SQL", "ML", "Statistics", "TensorFlow"] },
+  { id: "design", label: "Product Design", skills: ["Figma", "UX Research", "Prototyping", "Design Systems"] },
+  { id: "marketing", label: "Marketing", skills: ["SEO", "Analytics", "Content", "Campaigns"] },
+  { id: "finance", label: "Finance", skills: ["Excel", "Modeling", "Valuation", "Risk Analysis"] },
+];
+
+interface ResumeFile {
+  id: string;
+  name: string;
+  size: number;
+}
 
 interface Candidate {
+  id: string;
   name: string;
   education: string;
   experience: string;
@@ -15,176 +34,353 @@ interface Candidate {
   originalScore: number;
   fairScore: number;
   bias: "high" | "medium" | "low";
+  technicalScore?: number;
+  finalDecision?: "hired" | "rejected";
 }
 
-const mockCandidates: Candidate[] = [
-  {
-    name: "Candidate A",
-    education: "Ivy League University",
-    experience: "3 years at Fortune 500",
-    skills: ["Python", "ML", "SQL"],
-    originalScore: 92,
-    fairScore: 78,
-    bias: "high",
-  },
-  {
-    name: "Candidate B",
-    education: "State University",
-    experience: "5 years startup",
-    skills: ["Python", "ML", "SQL", "DevOps"],
-    originalScore: 68,
-    fairScore: 82,
-    bias: "medium",
-  },
-  {
-    name: "Candidate C",
-    education: "Self-taught / Bootcamp",
-    experience: "4 years freelance",
-    skills: ["Python", "TensorFlow", "SQL", "Docker"],
-    originalScore: 45,
-    fairScore: 79,
-    bias: "high",
-  },
-];
+const EDU_POOL = ["Ivy League University", "State University", "Bootcamp Graduate", "Self-taught", "Tier-1 College", "Community College"];
+const EXP_POOL = ["3 years at Fortune 500", "5 years startup", "4 years freelance", "2 years agency", "6 years enterprise", "1 year internship"];
+const FIRST_NAMES = ["Aarav", "Priya", "Sam", "Maya", "Liam", "Zara", "Noah", "Ravi", "Leah", "Kai", "Isha", "Diego"];
+
+function seededRandom(seed: number) {
+  return () => {
+    seed = (seed * 9301 + 49297) % 233280;
+    return seed / 233280;
+  };
+}
+
+function generateCandidates(files: ResumeFile[], domain: Domain): Candidate[] {
+  const skills = DOMAINS.find((d) => d.id === domain)!.skills;
+  return files.map((f, i) => {
+    const rand = seededRandom(f.id.charCodeAt(0) + i * 17);
+    const original = Math.floor(40 + rand() * 55);
+    const biasShift = Math.floor(rand() * 30) - 10;
+    const fair = Math.max(40, Math.min(95, original + biasShift));
+    const diff = Math.abs(fair - original);
+    return {
+      id: f.id,
+      name: `${FIRST_NAMES[Math.floor(rand() * FIRST_NAMES.length)]} ${String.fromCharCode(65 + i)}.`,
+      education: EDU_POOL[Math.floor(rand() * EDU_POOL.length)],
+      experience: EXP_POOL[Math.floor(rand() * EXP_POOL.length)],
+      skills: skills.slice(0, 3 + Math.floor(rand() * (skills.length - 2))),
+      originalScore: original,
+      fairScore: fair,
+      bias: diff > 18 ? "high" : diff > 8 ? "medium" : "low",
+    };
+  });
+}
 
 const pipelineSteps = [
   { icon: Upload, label: "Upload Resumes", key: "upload" },
   { icon: Search, label: "Detect Bias", key: "detect" },
   { icon: BarChart3, label: "Measure Fairness", key: "measure" },
   { icon: SlidersHorizontal, label: "Mitigate", key: "mitigate" },
+  { icon: Code2, label: "Technical Round", key: "technical" },
 ];
 
 export default function JobScreeningDemo() {
-  const { t } = useTranslation();
+  const [domain, setDomain] = useState<Domain>("software");
+  const [openings, setOpenings] = useState(3);
+  const [files, setFiles] = useState<ResumeFile[]>([]);
   const [activeStep, setActiveStep] = useState(0);
   const [showFair, setShowFair] = useState(false);
+  const [technicalRun, setTechnicalRun] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const candidates = useMemo(() => generateCandidates(files, domain), [files, domain]);
+
+  const rankedCandidates = useMemo(() => {
+    if (!technicalRun) return candidates;
+    return [...candidates]
+      .map((c) => {
+        const tech = Math.floor(50 + (c.fairScore / 100) * 40 + Math.random() * 10);
+        return { ...c, technicalScore: Math.min(100, tech) };
+      })
+      .sort((a, b) => (b.technicalScore! + b.fairScore) - (a.technicalScore! + a.fairScore))
+      .map((c, i) => ({ ...c, finalDecision: i < openings ? ("hired" as const) : ("rejected" as const) }));
+  }, [candidates, technicalRun, openings]);
+
+  const handleFiles = (list: FileList | null) => {
+    if (!list) return;
+    const next: ResumeFile[] = Array.from(list).map((f) => ({
+      id: `${f.name}-${f.size}-${Math.random().toString(36).slice(2, 8)}`,
+      name: f.name,
+      size: f.size,
+    }));
+    setFiles((prev) => [...prev, ...next]);
+    if (activeStep < 1) setActiveStep(1);
+  };
+
+  const removeFile = (id: string) => setFiles((prev) => prev.filter((f) => f.id !== id));
+
+  const handleReset = () => {
+    setFiles([]);
+    setActiveStep(0);
+    setShowFair(false);
+    setTechnicalRun(false);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const goToStep = (i: number) => {
+    setActiveStep(i);
+    setShowFair(i >= 3);
+    if (i < 4) setTechnicalRun(false);
+  };
 
   const biasColor = (b: string) =>
     b === "high" ? "text-destructive" : b === "medium" ? "text-warning" : "text-accent";
-
   const biasIcon = (b: string) =>
     b === "high" ? <XCircle size={14} /> : b === "medium" ? <AlertTriangle size={14} /> : <CheckCircle size={14} />;
 
   return (
-    <div className="space-y-8">
-      {/* Pipeline Steps */}
+    <div className="space-y-6">
+      {/* Domain + Openings + Reset */}
       <ScrollReveal>
+        <div className="glass-card p-5 grid gap-4 md:grid-cols-[1fr_auto_auto] md:items-end">
+          <div className="space-y-2">
+            <Label className="text-xs">Hiring Domain</Label>
+            <div className="flex flex-wrap gap-2">
+              {DOMAINS.map((d) => (
+                <button
+                  key={d.id}
+                  onClick={() => setDomain(d.id)}
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium border transition-all ${
+                    domain === d.id
+                      ? "bg-primary/15 text-primary border-primary/40"
+                      : "bg-secondary/40 text-muted-foreground border-border/50 hover:border-primary/30"
+                  }`}
+                >
+                  {d.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="openings" className="text-xs">Number of Openings</Label>
+            <Input
+              id="openings"
+              type="number"
+              min={1}
+              value={openings}
+              onChange={(e) => setOpenings(Math.max(1, parseInt(e.target.value) || 1))}
+              className="w-32"
+            />
+          </div>
+          <Button variant="outline" size="sm" onClick={handleReset} className="gap-2">
+            <RotateCcw size={14} /> Reset
+          </Button>
+        </div>
+      </ScrollReveal>
+
+      {/* Pipeline Steps */}
+      <ScrollReveal delay={100}>
         <div className="flex items-center justify-center gap-2 flex-wrap">
           {pipelineSteps.map((step, i) => (
             <button
               key={step.key}
-              onClick={() => {
-                setActiveStep(i);
-                if (i === 3) setShowFair(true);
-                if (i < 3) setShowFair(false);
-              }}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
+              onClick={() => goToStep(i)}
+              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
                 activeStep >= i
                   ? "bg-primary/15 text-primary border border-primary/30"
                   : "bg-secondary/50 text-muted-foreground border border-border/50"
               }`}
             >
-              <step.icon size={16} />
+              <step.icon size={14} />
               {step.label}
-              {i < pipelineSteps.length - 1 && (
-                <ArrowRight size={14} className="ml-1 text-muted-foreground" />
-              )}
+              {i < pipelineSteps.length - 1 && <ArrowRight size={12} className="ml-1 text-muted-foreground" />}
             </button>
           ))}
         </div>
       </ScrollReveal>
 
-      {/* Live Resume Screener */}
-      <ScrollReveal delay={200}>
+      {/* Upload Resumes */}
+      <ScrollReveal delay={150}>
         <div className="glass-card p-6">
-          <div className="flex items-center justify-between mb-5">
-            <h4 className="text-base font-bold flex items-center gap-2">
-              <Briefcase size={18} className="text-primary" />
-              Live Resume Screener Demo
-            </h4>
-            <button
-              onClick={() => setShowFair(!showFair)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
-                showFair
-                  ? "bg-accent/15 text-accent border border-accent/30"
-                  : "bg-secondary text-muted-foreground border border-border/50"
-              }`}
-            >
-              {showFair ? "Fair Scores Active" : "Show Fair Scores"}
-            </button>
-          </div>
+          <h4 className="text-base font-bold flex items-center gap-2 mb-4">
+            <FileText size={18} className="text-primary" /> Upload Resumes (Unlimited)
+          </h4>
+          <label
+            htmlFor="resume-upload"
+            className="block border-2 border-dashed border-border/60 hover:border-primary/40 rounded-lg p-8 text-center cursor-pointer transition-all bg-secondary/20"
+          >
+            <Upload className="mx-auto mb-2 text-muted-foreground" size={28} />
+            <p className="text-sm font-medium">Drop resumes here or click to browse</p>
+            <p className="text-xs text-muted-foreground mt-1">PDF, DOC, DOCX — no limit on count</p>
+            <input
+              id="resume-upload"
+              ref={fileInputRef}
+              type="file"
+              multiple
+              accept=".pdf,.doc,.docx,.txt"
+              className="hidden"
+              onChange={(e) => handleFiles(e.target.files)}
+            />
+          </label>
 
-          <div className="grid gap-4">
-            {mockCandidates.map((c, i) => (
-              <ScrollReveal key={c.name} delay={100 * (i + 1)} direction="left">
-                <div className="bg-secondary/30 border border-border/50 rounded-lg p-4 flex items-start gap-4 hover:border-primary/30 transition-all">
-                  {/* Avatar */}
-                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                    <User size={18} className="text-primary" />
+          {files.length > 0 && (
+            <div className="mt-4 space-y-2">
+              <p className="text-xs text-muted-foreground">
+                {files.length} resume{files.length !== 1 ? "s" : ""} uploaded
+              </p>
+              <div className="grid gap-2 max-h-48 overflow-y-auto">
+                {files.map((f) => (
+                  <div key={f.id} className="flex items-center justify-between bg-secondary/30 rounded-md px-3 py-2 text-xs">
+                    <span className="flex items-center gap-2 truncate">
+                      <FileText size={12} className="text-primary shrink-0" />
+                      <span className="truncate">{f.name}</span>
+                      <span className="text-muted-foreground shrink-0">({(f.size / 1024).toFixed(1)} KB)</span>
+                    </span>
+                    <button onClick={() => removeFile(f.id)} className="text-muted-foreground hover:text-destructive">
+                      <X size={14} />
+                    </button>
                   </div>
-
-                  {/* Info */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="font-semibold text-sm">{c.name}</span>
-                      <span className={`flex items-center gap-1 text-xs ${biasColor(c.bias)}`}>
-                        {biasIcon(c.bias)}
-                        {c.bias} bias
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-3 text-xs text-muted-foreground mb-2">
-                      <span className="flex items-center gap-1">
-                        <GraduationCap size={12} /> {c.education}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Briefcase size={12} /> {c.experience}
-                      </span>
-                    </div>
-                    <div className="flex gap-1.5 flex-wrap">
-                      {c.skills.map((s) => (
-                        <span key={s} className="px-2 py-0.5 text-[10px] bg-primary/10 text-primary rounded-full font-medium">
-                          {s}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Scores */}
-                  <div className="text-right shrink-0">
-                    <div className="text-xs text-muted-foreground mb-1">
-                      {showFair ? "Fair Score" : "Original Score"}
-                    </div>
-                    <div className={`text-2xl font-bold ${
-                      showFair ? "text-accent" : "text-foreground"
-                    }`}>
-                      {showFair ? c.fairScore : c.originalScore}
-                    </div>
-                    {showFair && (
-                      <div className={`text-[10px] mt-0.5 ${
-                        c.fairScore > c.originalScore ? "text-accent" : "text-destructive"
-                      }`}>
-                        {c.fairScore > c.originalScore ? "↑" : "↓"}{" "}
-                        {Math.abs(c.fairScore - c.originalScore)} pts
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </ScrollReveal>
-            ))}
-          </div>
-
-          {/* Insight bar */}
-          {showFair && (
-            <div className="mt-4 p-3 bg-accent/5 border border-accent/20 rounded-lg text-xs text-accent flex items-center gap-2">
-              <CheckCircle size={14} />
-              <span>
-                <strong>Bias mitigated:</strong> Education-based proxy bias reduced by 67%. Candidate C's score
-                adjusted from 45 → 79 after removing institutional prestige weighting.
-              </span>
+                ))}
+              </div>
             </div>
           )}
         </div>
       </ScrollReveal>
+
+      {/* Resume Screener */}
+      {candidates.length > 0 && (
+        <ScrollReveal delay={200}>
+          <div className="glass-card p-6">
+            <div className="flex items-center justify-between mb-5 flex-wrap gap-2">
+              <h4 className="text-base font-bold flex items-center gap-2">
+                <Briefcase size={18} className="text-primary" />
+                Resume Screening — {DOMAINS.find((d) => d.id === domain)!.label}
+              </h4>
+              <button
+                onClick={() => setShowFair(!showFair)}
+                className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
+                  showFair
+                    ? "bg-accent/15 text-accent border border-accent/30"
+                    : "bg-secondary text-muted-foreground border border-border/50"
+                }`}
+              >
+                {showFair ? "Fair Scores Active" : "Show Fair Scores"}
+              </button>
+            </div>
+
+            <div className="grid gap-3">
+              {candidates.map((c, i) => (
+                <ScrollReveal key={c.id} delay={60 * (i + 1)} direction="left">
+                  <div className="bg-secondary/30 border border-border/50 rounded-lg p-4 flex items-start gap-4 hover:border-primary/30 transition-all">
+                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                      <User size={18} className="text-primary" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 mb-1 flex-wrap">
+                        <span className="font-semibold text-sm">{c.name}</span>
+                        <span className={`flex items-center gap-1 text-xs ${biasColor(c.bias)}`}>
+                          {biasIcon(c.bias)} {c.bias} bias
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-3 text-xs text-muted-foreground mb-2 flex-wrap">
+                        <span className="flex items-center gap-1"><GraduationCap size={12} /> {c.education}</span>
+                        <span className="flex items-center gap-1"><Briefcase size={12} /> {c.experience}</span>
+                      </div>
+                      <div className="flex gap-1.5 flex-wrap">
+                        {c.skills.map((s) => (
+                          <span key={s} className="px-2 py-0.5 text-[10px] bg-primary/10 text-primary rounded-full font-medium">
+                            {s}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="text-xs text-muted-foreground mb-1">{showFair ? "Fair Score" : "Original Score"}</div>
+                      <div className={`text-2xl font-bold ${showFair ? "text-accent" : "text-foreground"}`}>
+                        {showFair ? c.fairScore : c.originalScore}
+                      </div>
+                      {showFair && (
+                        <div className={`text-[10px] mt-0.5 ${c.fairScore > c.originalScore ? "text-accent" : "text-destructive"}`}>
+                          {c.fairScore > c.originalScore ? "↑" : "↓"} {Math.abs(c.fairScore - c.originalScore)} pts
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </ScrollReveal>
+              ))}
+            </div>
+
+            {showFair && !technicalRun && (
+              <div className="mt-5 flex justify-end">
+                <Button
+                  onClick={() => {
+                    setTechnicalRun(true);
+                    setActiveStep(4);
+                  }}
+                  className="gap-2"
+                >
+                  <Code2 size={14} /> Proceed to Technical Round
+                </Button>
+              </div>
+            )}
+          </div>
+        </ScrollReveal>
+      )}
+
+      {/* Technical Round */}
+      {technicalRun && (
+        <ScrollReveal delay={100}>
+          <div className="glass-card p-6">
+            <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
+              <h4 className="text-base font-bold flex items-center gap-2">
+                <Code2 size={18} className="text-primary" /> Technical Round Evaluation
+              </h4>
+              <span className="text-xs text-muted-foreground flex items-center gap-1">
+                <Target size={12} /> {openings} opening{openings !== 1 ? "s" : ""} available
+              </span>
+            </div>
+
+            <div className="grid gap-3">
+              {rankedCandidates.map((c, i) => (
+                <div
+                  key={c.id}
+                  className={`flex items-center gap-4 p-4 rounded-lg border transition-all ${
+                    c.finalDecision === "hired"
+                      ? "bg-accent/5 border-accent/30"
+                      : "bg-secondary/20 border-border/50"
+                  }`}
+                >
+                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary shrink-0">
+                    #{i + 1}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-semibold text-sm">{c.name}</span>
+                      {c.finalDecision === "hired" ? (
+                        <span className="flex items-center gap-1 text-xs text-accent">
+                          <Trophy size={12} /> Selected
+                        </span>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Not selected</span>
+                      )}
+                    </div>
+                    <div className="text-xs text-muted-foreground mt-1">
+                      Resume: {c.fairScore} • Technical: {c.technicalScore} • Combined: {c.fairScore + (c.technicalScore || 0)}
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="text-xs text-muted-foreground">Tech Score</div>
+                    <div className={`text-xl font-bold ${c.finalDecision === "hired" ? "text-accent" : "text-foreground"}`}>
+                      {c.technicalScore}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-4 p-3 bg-accent/5 border border-accent/20 rounded-lg text-xs text-accent flex items-center gap-2">
+              <CheckCircle size={14} />
+              <span>
+                <strong>Final selection complete:</strong> Top {openings} candidate{openings !== 1 ? "s" : ""} selected based on fair resume score + technical round performance.
+              </span>
+            </div>
+          </div>
+        </ScrollReveal>
+      )}
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   Shield, ArrowRight, CheckCircle, BarChart3, FileSearch, Lock,
-  Users, Zap, ChevronDown, Menu, X,
+  Users, Zap, ChevronDown, Menu, X, LayoutDashboard, LogOut,
   Brain, Scale, AlertTriangle, TrendingUp, FileText, Cpu
 } from "lucide-react";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
@@ -11,8 +11,11 @@ import ScrollReveal from "@/components/ScrollReveal";
 import JobScreeningDemo from "@/components/JobScreeningDemo";
 import Logo from "@/components/Logo";
 import ThemeToggle from "@/components/ThemeToggle";
+import WelcomeBackSection from "@/components/WelcomeBackSection";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function Homepage() {
+  const { user, signOut } = useAuth();
   const { t } = useTranslation();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -42,10 +45,23 @@ export default function Homepage() {
             <div className="hidden md:flex items-center gap-3">
               <LanguageSwitcher />
               <ThemeToggle />
-              <Link to="/auth"
-                className="px-4 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200 hover:-translate-y-0.5 active:scale-95 hover:shadow-lg hover:shadow-primary/30 flex items-center gap-1.5">
-                {t("home.nav.login")}
-              </Link>
+              {user ? (
+                <>
+                  <Link to="/dashboard"
+                    className="px-4 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200 hover:-translate-y-0.5 active:scale-95 hover:shadow-lg hover:shadow-primary/30 flex items-center gap-1.5">
+                    <LayoutDashboard size={14} /> Dashboard
+                  </Link>
+                  <button onClick={signOut} title="Sign out"
+                    className="p-2 text-muted-foreground hover:text-destructive rounded-lg border border-border/60 hover:border-destructive/40 transition-all active:scale-90">
+                    <LogOut size={16} />
+                  </button>
+                </>
+              ) : (
+                <Link to="/auth"
+                  className="px-4 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200 hover:-translate-y-0.5 active:scale-95 hover:shadow-lg hover:shadow-primary/30 flex items-center gap-1.5">
+                  {t("home.nav.login")}
+                </Link>
+              )}
             </div>
 
             <button className="md:hidden p-2 text-muted-foreground" onClick={() => setMobileOpen(!mobileOpen)}>
@@ -63,16 +79,31 @@ export default function Homepage() {
               ))}
               <div className="pt-2 border-t border-border/50 space-y-2">
                 <LanguageSwitcher />
-                <Link to="/auth" className="block px-3 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg text-center">
-                  {t("home.nav.login")}
-                </Link>
+                {user ? (
+                  <>
+                    <Link to="/dashboard" className="block px-3 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg text-center">
+                      Dashboard
+                    </Link>
+                    <button onClick={signOut} className="block w-full px-3 py-2 text-sm font-medium border border-border rounded-lg text-center">
+                      Sign out
+                    </button>
+                  </>
+                ) : (
+                  <Link to="/auth" className="block px-3 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg text-center">
+                    {t("home.nav.login")}
+                  </Link>
+                )}
               </div>
             </div>
           )}
         </div>
       </nav>
 
+      {/* Welcome back (authenticated) or public Hero */}
+      {user && <WelcomeBackSection />}
+
       {/* Hero */}
+      {!user && (
       <section className="pt-32 pb-20 px-4 sm:px-6">
         <div className="container max-w-7xl mx-auto text-center">
           <ScrollReveal>
@@ -122,6 +153,7 @@ export default function Homepage() {
           </div>
         </div>
       </section>
+      )}
 
       {/* Services */}
       <section id="services" className="py-20 px-4 sm:px-6 bg-card/30">

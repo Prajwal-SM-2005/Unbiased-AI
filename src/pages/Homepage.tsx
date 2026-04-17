@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   Shield, ArrowRight, CheckCircle, BarChart3, FileSearch, Lock,
-  Users, Zap, ChevronDown, Menu, X,
+  Users, Zap, ChevronDown, Menu, X, LayoutDashboard, LogOut,
   Brain, Scale, AlertTriangle, TrendingUp, FileText, Cpu
 } from "lucide-react";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
@@ -11,8 +11,11 @@ import ScrollReveal from "@/components/ScrollReveal";
 import JobScreeningDemo from "@/components/JobScreeningDemo";
 import Logo from "@/components/Logo";
 import ThemeToggle from "@/components/ThemeToggle";
+import WelcomeBackSection from "@/components/WelcomeBackSection";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function Homepage() {
+  const { user, signOut } = useAuth();
   const { t } = useTranslation();
   const [mobileOpen, setMobileOpen] = useState(false);
 

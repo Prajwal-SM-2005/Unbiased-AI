@@ -130,10 +130,75 @@ export default function JobScreeningDemo() {
     if (i < 4) setTechnicalRun(false);
   };
 
+  const TARGET_SCORE = 70;
+
+  const handleSaveSession = async () => {
+    if (candidates.length === 0) {
+      toast.error("Nothing to save — upload resumes first");
+      return;
+    }
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      toast.error("Please sign in to save sessions");
+      return;
+    }
+    const payload = {
+      user_id: user.id,
+      domain,
+      report_data: {
+        openings,
+        candidates: rankedCandidates,
+        target_score: TARGET_SCORE,
+        saved_at: new Date().toISOString(),
+      } as any,
+      mitigation_applied: showFair,
+      status: technicalRun ? "completed" : "in_progress",
+    };
+    const { error } = await supabase.from("bias_reports").insert(payload);
+    if (error) toast.error("Save failed: " + error.message);
+    else toast.success("Screening session saved");
+  };
+
+  const handleExportCSV = () => {
+    if (candidates.length === 0) return toast.error("Nothing to export");
+    const rows = [
+      ["Rank", "Name", "Education", "Experience", "Original Score", "Fair Score", "Bias", "Technical Score", "Decision"],
+      ...rankedCandidates.map((c, i) => [
+        i + 1, c.name, c.education, c.experience,
+        c.originalScore, c.fairScore, c.bias,
+        c.technicalScore ?? "", c.finalDecision ?? "",
+      ]),
+    ];
+    const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `screening-${domain}-${Date.now()}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success("CSV exported");
+  };
+
+  const handleExportJSON = () => {
+    if (candidates.length === 0) return toast.error("Nothing to export");
+    const data = { domain, openings, target_score: TARGET_SCORE, candidates: rankedCandidates };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `screening-${domain}-${Date.now()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success("JSON exported");
+  };
+
   const biasColor = (b: string) =>
     b === "high" ? "text-destructive" : b === "medium" ? "text-warning" : "text-accent";
   const biasIcon = (b: string) =>
     b === "high" ? <XCircle size={14} /> : b === "medium" ? <AlertTriangle size={14} /> : <CheckCircle size={14} />;
+
+  const maxChart = 100;
 
   return (
     <div className="space-y-6">

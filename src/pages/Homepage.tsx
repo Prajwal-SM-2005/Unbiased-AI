@@ -268,11 +268,8 @@ export default function Homepage() {
         <div className="container max-w-7xl mx-auto">
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-8 mb-10">
             <div className="col-span-2 sm:col-span-1">
-              <div className="flex items-center gap-2 mb-3">
-                <Shield className="text-primary" size={20} />
-                <span className="font-bold">UAIDS</span>
-              </div>
-              <p className="text-xs text-muted-foreground leading-relaxed">{t("home.footer.brand")}</p>
+              <Logo />
+              <p className="text-xs text-muted-foreground leading-relaxed mt-3">{t("home.footer.brand")}</p>
             </div>
             <div>
               <h4 className="text-sm font-semibold mb-3">{t("home.footer.quickLinks")}</h4>

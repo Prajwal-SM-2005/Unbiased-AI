@@ -99,7 +99,11 @@ export default function Homepage() {
         </div>
       </nav>
 
+      {/* Welcome back (authenticated) or public Hero */}
+      {user && <WelcomeBackSection />}
+
       {/* Hero */}
+      {!user && (
       <section className="pt-32 pb-20 px-4 sm:px-6">
         <div className="container max-w-7xl mx-auto text-center">
           <ScrollReveal>

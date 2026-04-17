@@ -9,6 +9,8 @@ import {
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import ScrollReveal from "@/components/ScrollReveal";
 import JobScreeningDemo from "@/components/JobScreeningDemo";
+import Logo from "@/components/Logo";
+import ThemeToggle from "@/components/ThemeToggle";
 
 export default function Homepage() {
   const { t } = useTranslation();
@@ -25,12 +27,8 @@ export default function Homepage() {
       <nav className="fixed top-0 w-full z-50 border-b border-border/50 bg-background/80 backdrop-blur-xl">
         <div className="container max-w-7xl mx-auto px-4 sm:px-6">
           <div className="flex items-center justify-between h-16">
-            <Link to="/" className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-lg bg-primary/15 flex items-center justify-center">
-                <Shield className="text-primary" size={20} />
-              </div>
-              <span className="text-lg font-bold tracking-tight">UAIDS</span>
-            </Link>
+            <Logo />
+
 
             <div className="hidden md:flex items-center gap-1">
               {["services", "about", "demo", "features"].map((s) => (
@@ -43,8 +41,9 @@ export default function Homepage() {
 
             <div className="hidden md:flex items-center gap-3">
               <LanguageSwitcher />
+              <ThemeToggle />
               <Link to="/auth"
-                className="px-4 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors flex items-center gap-1.5">
+                className="px-4 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200 hover:-translate-y-0.5 active:scale-95 hover:shadow-lg hover:shadow-primary/30 flex items-center gap-1.5">
                 {t("home.nav.login")}
               </Link>
             </div>
@@ -96,11 +95,11 @@ export default function Homepage() {
           <ScrollReveal delay={300}>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link to="/auth"
-                className="w-full sm:w-auto px-6 py-3 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90 transition-colors flex items-center justify-center gap-2">
-                {t("home.hero.getStarted")} <ArrowRight size={18} />
+                className="w-full sm:w-auto px-6 py-3 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-primary/30 active:scale-95 flex items-center justify-center gap-2">
+                {t("home.hero.getStarted")} <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
               </Link>
               <button onClick={() => scrollTo("services")}
-                className="w-full sm:w-auto px-6 py-3 border border-border text-foreground rounded-lg font-medium hover:bg-secondary transition-colors flex items-center justify-center gap-2">
+                className="w-full sm:w-auto px-6 py-3 border border-border text-foreground rounded-lg font-medium hover:bg-secondary transition-all duration-200 hover:-translate-y-0.5 active:scale-95 flex items-center justify-center gap-2">
                 {t("home.hero.learnMore")} <ChevronDown size={18} />
               </button>
             </div>
@@ -143,8 +142,8 @@ export default function Homepage() {
               { icon: Cpu, title: t("home.services.api.title"), desc: t("home.services.api.desc"), color: "text-primary" },
             ].map((s, i) => (
               <ScrollReveal key={s.title} delay={80 * i}>
-                <div className="glass-card p-6 hover:border-primary/30 transition-all group h-full">
-                  <s.icon className={`${s.color} mb-4`} size={28} />
+                <div className="glass-card p-6 hover-lift hover:border-primary/30 group h-full">
+                  <s.icon className={`${s.color} mb-4 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6`} size={28} />
                   <h3 className="text-lg font-semibold mb-2">{s.title}</h3>
                   <p className="text-sm text-muted-foreground leading-relaxed">{s.desc}</p>
                 </div>
@@ -269,11 +268,8 @@ export default function Homepage() {
         <div className="container max-w-7xl mx-auto">
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-8 mb-10">
             <div className="col-span-2 sm:col-span-1">
-              <div className="flex items-center gap-2 mb-3">
-                <Shield className="text-primary" size={20} />
-                <span className="font-bold">UAIDS</span>
-              </div>
-              <p className="text-xs text-muted-foreground leading-relaxed">{t("home.footer.brand")}</p>
+              <Logo />
+              <p className="text-xs text-muted-foreground leading-relaxed mt-3">{t("home.footer.brand")}</p>
             </div>
             <div>
               <h4 className="text-sm font-semibold mb-3">{t("home.footer.quickLinks")}</h4>

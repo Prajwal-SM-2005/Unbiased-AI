@@ -2,8 +2,11 @@ import { useState, useRef, useMemo } from "react";
 import {
   Upload, Search, BarChart3, SlidersHorizontal, User, Code2,
   GraduationCap, Briefcase, AlertTriangle, CheckCircle, XCircle,
-  ArrowRight, RotateCcw, FileText, X, Trophy, Target
+  ArrowRight, RotateCcw, FileText, X, Trophy, Target,
+  Save, Download, FileJson
 } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 import ScrollReveal from "./ScrollReveal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -127,10 +130,75 @@ export default function JobScreeningDemo() {
     if (i < 4) setTechnicalRun(false);
   };
 
+  const TARGET_SCORE = 70;
+
+  const handleSaveSession = async () => {
+    if (candidates.length === 0) {
+      toast.error("Nothing to save — upload resumes first");
+      return;
+    }
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      toast.error("Please sign in to save sessions");
+      return;
+    }
+    const payload = {
+      user_id: user.id,
+      domain,
+      report_data: {
+        openings,
+        candidates: rankedCandidates,
+        target_score: TARGET_SCORE,
+        saved_at: new Date().toISOString(),
+      } as any,
+      mitigation_applied: showFair,
+      status: technicalRun ? "completed" : "in_progress",
+    };
+    const { error } = await supabase.from("bias_reports").insert(payload);
+    if (error) toast.error("Save failed: " + error.message);
+    else toast.success("Screening session saved");
+  };
+
+  const handleExportCSV = () => {
+    if (candidates.length === 0) return toast.error("Nothing to export");
+    const rows = [
+      ["Rank", "Name", "Education", "Experience", "Original Score", "Fair Score", "Bias", "Technical Score", "Decision"],
+      ...rankedCandidates.map((c, i) => [
+        i + 1, c.name, c.education, c.experience,
+        c.originalScore, c.fairScore, c.bias,
+        c.technicalScore ?? "", c.finalDecision ?? "",
+      ]),
+    ];
+    const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `screening-${domain}-${Date.now()}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success("CSV exported");
+  };
+
+  const handleExportJSON = () => {
+    if (candidates.length === 0) return toast.error("Nothing to export");
+    const data = { domain, openings, target_score: TARGET_SCORE, candidates: rankedCandidates };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `screening-${domain}-${Date.now()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success("JSON exported");
+  };
+
   const biasColor = (b: string) =>
     b === "high" ? "text-destructive" : b === "medium" ? "text-warning" : "text-accent";
   const biasIcon = (b: string) =>
     b === "high" ? <XCircle size={14} /> : b === "medium" ? <AlertTriangle size={14} /> : <CheckCircle size={14} />;
+
+  const maxChart = 100;
 
   return (
     <div className="space-y-6">
@@ -179,15 +247,15 @@ export default function JobScreeningDemo() {
             <button
               key={step.key}
               onClick={() => goToStep(i)}
-              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-all duration-200 hover:-translate-y-0.5 active:scale-95 ${
                 activeStep >= i
-                  ? "bg-primary/15 text-primary border border-primary/30"
-                  : "bg-secondary/50 text-muted-foreground border border-border/50"
+                  ? "bg-primary/15 text-primary border border-primary/30 shadow-sm shadow-primary/10"
+                  : "bg-secondary/50 text-muted-foreground border border-border/50 hover:border-primary/30"
               }`}
             >
-              <step.icon size={14} />
-              {step.label}
-              {i < pipelineSteps.length - 1 && <ArrowRight size={12} className="ml-1 text-muted-foreground" />}
+              <step.icon size={14} className="shrink-0" />
+              <span>{step.label}</span>
+              {i < pipelineSteps.length - 1 && <ArrowRight size={12} className="ml-1 text-muted-foreground shrink-0" />}
             </button>
           ))}
         </div>
@@ -250,16 +318,68 @@ export default function JobScreeningDemo() {
                 <Briefcase size={18} className="text-primary" />
                 Resume Screening — {DOMAINS.find((d) => d.id === domain)!.label}
               </h4>
-              <button
-                onClick={() => setShowFair(!showFair)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
-                  showFair
-                    ? "bg-accent/15 text-accent border border-accent/30"
-                    : "bg-secondary text-muted-foreground border border-border/50"
-                }`}
-              >
-                {showFair ? "Fair Scores Active" : "Show Fair Scores"}
-              </button>
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  onClick={() => setShowFair(!showFair)}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-lg btn-press ${
+                    showFair
+                      ? "bg-accent/15 text-accent border border-accent/30"
+                      : "bg-secondary text-muted-foreground border border-border/50 hover:border-accent/30"
+                  }`}
+                >
+                  {showFair ? "Fair Scores Active" : "Show Fair Scores"}
+                </button>
+                <Button variant="outline" size="sm" onClick={handleSaveSession} className="btn-press gap-1.5">
+                  <Save size={13} /> Save
+                </Button>
+                <Button variant="outline" size="sm" onClick={handleExportCSV} className="btn-press gap-1.5">
+                  <Download size={13} /> CSV
+                </Button>
+                <Button variant="outline" size="sm" onClick={handleExportJSON} className="btn-press gap-1.5">
+                  <FileJson size={13} /> JSON
+                </Button>
+              </div>
+            </div>
+
+            {/* Score Distribution Chart with Target Line */}
+            <div className="mb-5 p-4 bg-secondary/20 border border-border/40 rounded-lg">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                  Score Distribution
+                </span>
+                <span className="flex items-center gap-1.5 text-xs">
+                  <span className="w-3 h-0.5 bg-warning" />
+                  <span className="text-warning font-medium">Target: {TARGET_SCORE}</span>
+                </span>
+              </div>
+              <div className="relative h-32 flex items-end gap-1 pl-8 pr-2">
+                <div className="absolute left-0 top-0 bottom-0 w-7 flex flex-col justify-between text-[9px] text-muted-foreground">
+                  <span>100</span><span>50</span><span>0</span>
+                </div>
+                <div
+                  className="absolute left-8 right-2 border-t-2 border-dashed border-warning/70 z-10 pointer-events-none"
+                  style={{ bottom: `${(TARGET_SCORE / maxChart) * 100}%` }}
+                />
+                {candidates.map((c) => {
+                  const score = showFair ? c.fairScore : c.originalScore;
+                  const passes = score >= TARGET_SCORE;
+                  return (
+                    <div key={c.id} className="flex-1 flex flex-col items-center justify-end h-full group/bar relative min-w-0">
+                      <div
+                        className={`w-full rounded-t transition-all duration-500 ${
+                          passes
+                            ? showFair ? "bg-accent/70 group-hover/bar:bg-accent" : "bg-primary/70 group-hover/bar:bg-primary"
+                            : "bg-destructive/40 group-hover/bar:bg-destructive/70"
+                        }`}
+                        style={{ height: `${score}%` }}
+                      />
+                      <span className="absolute -top-5 text-[9px] font-semibold opacity-0 group-hover/bar:opacity-100 transition-opacity bg-popover px-1 rounded">
+                        {score}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="grid gap-3">

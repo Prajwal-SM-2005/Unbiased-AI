@@ -95,11 +95,11 @@ export default function Homepage() {
           <ScrollReveal delay={300}>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link to="/auth"
-                className="w-full sm:w-auto px-6 py-3 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90 transition-colors flex items-center justify-center gap-2">
-                {t("home.hero.getStarted")} <ArrowRight size={18} />
+                className="w-full sm:w-auto px-6 py-3 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-primary/30 active:scale-95 flex items-center justify-center gap-2">
+                {t("home.hero.getStarted")} <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
               </Link>
               <button onClick={() => scrollTo("services")}
-                className="w-full sm:w-auto px-6 py-3 border border-border text-foreground rounded-lg font-medium hover:bg-secondary transition-colors flex items-center justify-center gap-2">
+                className="w-full sm:w-auto px-6 py-3 border border-border text-foreground rounded-lg font-medium hover:bg-secondary transition-all duration-200 hover:-translate-y-0.5 active:scale-95 flex items-center justify-center gap-2">
                 {t("home.hero.learnMore")} <ChevronDown size={18} />
               </button>
             </div>
@@ -142,8 +142,8 @@ export default function Homepage() {
               { icon: Cpu, title: t("home.services.api.title"), desc: t("home.services.api.desc"), color: "text-primary" },
             ].map((s, i) => (
               <ScrollReveal key={s.title} delay={80 * i}>
-                <div className="glass-card p-6 hover:border-primary/30 transition-all group h-full">
-                  <s.icon className={`${s.color} mb-4`} size={28} />
+                <div className="glass-card p-6 hover-lift hover:border-primary/30 group h-full">
+                  <s.icon className={`${s.color} mb-4 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6`} size={28} />
                   <h3 className="text-lg font-semibold mb-2">{s.title}</h3>
                   <p className="text-sm text-muted-foreground leading-relaxed">{s.desc}</p>
                 </div>

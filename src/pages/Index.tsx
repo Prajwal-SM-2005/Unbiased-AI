@@ -14,8 +14,10 @@ import ModelVersionPanel from "@/components/ModelVersionPanel";
 import JobScreeningDemo from "@/components/JobScreeningDemo";
 import UserMenu from "@/components/UserMenu";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import Logo from "@/components/Logo";
+import ThemeToggle from "@/components/ThemeToggle";
 import { logAuditEvent } from "@/hooks/useAuditLog";
-import { Shield, Home, FileSearch } from "lucide-react";
+import { Home, FileSearch } from "lucide-react";
 
 export default function Index() {
   const { t } = useTranslation();
@@ -41,24 +43,17 @@ export default function Index() {
     <div className="min-h-screen bg-background">
       <header className="border-b border-border/50 bg-card/50 backdrop-blur-md sticky top-0 z-50">
         <div className="container max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+          <Logo />
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-primary/15 flex items-center justify-center glow-primary">
-              <Shield className="text-primary" size={20} />
-            </div>
-            <div>
-              <h1 className="text-lg font-bold text-foreground tracking-tight">{t("header.title")}</h1>
-              <p className="text-xs text-muted-foreground">{t("header.subtitle")}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-4">
-            <Link to="/" className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors">
+            <Link to="/" className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors btn-press px-2 py-1 rounded-md hover:bg-secondary">
               <Home size={14} /> Home
             </Link>
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <div className="hidden sm:flex items-center gap-2 text-xs text-muted-foreground">
               <span className="w-2 h-2 rounded-full bg-accent animate-pulse" />
               {t("header.auditActive")}
             </div>
             <LanguageSwitcher />
+            <ThemeToggle />
             <UserMenu />
           </div>
         </div>

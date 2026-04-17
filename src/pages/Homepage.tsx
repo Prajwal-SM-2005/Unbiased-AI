@@ -45,10 +45,23 @@ export default function Homepage() {
             <div className="hidden md:flex items-center gap-3">
               <LanguageSwitcher />
               <ThemeToggle />
-              <Link to="/auth"
-                className="px-4 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200 hover:-translate-y-0.5 active:scale-95 hover:shadow-lg hover:shadow-primary/30 flex items-center gap-1.5">
-                {t("home.nav.login")}
-              </Link>
+              {user ? (
+                <>
+                  <Link to="/dashboard"
+                    className="px-4 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200 hover:-translate-y-0.5 active:scale-95 hover:shadow-lg hover:shadow-primary/30 flex items-center gap-1.5">
+                    <LayoutDashboard size={14} /> Dashboard
+                  </Link>
+                  <button onClick={signOut} title="Sign out"
+                    className="p-2 text-muted-foreground hover:text-destructive rounded-lg border border-border/60 hover:border-destructive/40 transition-all active:scale-90">
+                    <LogOut size={16} />
+                  </button>
+                </>
+              ) : (
+                <Link to="/auth"
+                  className="px-4 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200 hover:-translate-y-0.5 active:scale-95 hover:shadow-lg hover:shadow-primary/30 flex items-center gap-1.5">
+                  {t("home.nav.login")}
+                </Link>
+              )}
             </div>
 
             <button className="md:hidden p-2 text-muted-foreground" onClick={() => setMobileOpen(!mobileOpen)}>
@@ -66,9 +79,20 @@ export default function Homepage() {
               ))}
               <div className="pt-2 border-t border-border/50 space-y-2">
                 <LanguageSwitcher />
-                <Link to="/auth" className="block px-3 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg text-center">
-                  {t("home.nav.login")}
-                </Link>
+                {user ? (
+                  <>
+                    <Link to="/dashboard" className="block px-3 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg text-center">
+                      Dashboard
+                    </Link>
+                    <button onClick={signOut} className="block w-full px-3 py-2 text-sm font-medium border border-border rounded-lg text-center">
+                      Sign out
+                    </button>
+                  </>
+                ) : (
+                  <Link to="/auth" className="block px-3 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg text-center">
+                    {t("home.nav.login")}
+                  </Link>
+                )}
               </div>
             </div>
           )}

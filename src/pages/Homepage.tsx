@@ -12,6 +12,7 @@ import JobScreeningDemo from "@/components/JobScreeningDemo";
 import Logo from "@/components/Logo";
 import ThemeToggle from "@/components/ThemeToggle";
 import WelcomeBackSection from "@/components/WelcomeBackSection";
+import LoggedInHighlights from "@/components/LoggedInHighlights";
 import { useAuth } from "@/hooks/useAuth";
 
 export default function Homepage() {
@@ -244,56 +245,61 @@ export default function Homepage() {
         </div>
       </section>
 
-      {/* Features */}
-      <section id="features" className="py-20 px-4 sm:px-6">
-        <div className="container max-w-7xl mx-auto">
-          <ScrollReveal>
-            <div className="text-center mb-14">
-              <h2 className="text-3xl sm:text-4xl font-extrabold mb-3">{t("home.features.title")}</h2>
-              <p className="text-muted-foreground max-w-xl mx-auto">{t("home.features.subtitle")}</p>
-            </div>
-          </ScrollReveal>
-          <div className="max-w-2xl mx-auto">
-            <ScrollReveal>
-              <div className="glass-card p-8 border-primary/20">
-                <div className="flex items-center gap-3 mb-6">
-                  <Users size={24} className="text-primary" />
-                  <div>
-                    <h3 className="text-xl font-bold">{t("home.features.solo.title")}</h3>
-                    <p className="text-xs text-muted-foreground">{t("home.features.solo.subtitle")}</p>
-                  </div>
+      {/* Features (public only) / Highlights (logged-in) */}
+      {user ? (
+        <LoggedInHighlights />
+      ) : (
+        <>
+          <section id="features" className="py-20 px-4 sm:px-6">
+            <div className="container max-w-7xl mx-auto">
+              <ScrollReveal>
+                <div className="text-center mb-14">
+                  <h2 className="text-3xl sm:text-4xl font-extrabold mb-3">{t("home.features.title")}</h2>
+                  <p className="text-muted-foreground max-w-xl mx-auto">{t("home.features.subtitle")}</p>
                 </div>
-                <ul className="space-y-3">
-                  {[1,2,3,4,5,6].map((i) => (
-                    <li key={i} className="flex items-start gap-2 text-sm">
-                      <CheckCircle size={16} className="text-primary mt-0.5 shrink-0" />
-                      <span>{t(`home.features.solo.f${i}`)}</span>
-                    </li>
-                  ))}
-                </ul>
-                <Link to="/auth"
-                  className="mt-6 block w-full text-center py-2.5 bg-primary text-primary-foreground rounded-lg font-medium text-sm hover:bg-primary/90 transition-colors">
-                  {t("home.features.solo.cta")}
-                </Link>
+              </ScrollReveal>
+              <div className="max-w-2xl mx-auto">
+                <ScrollReveal>
+                  <div className="glass-card p-8 border-primary/20">
+                    <div className="flex items-center gap-3 mb-6">
+                      <Users size={24} className="text-primary" />
+                      <div>
+                        <h3 className="text-xl font-bold">{t("home.features.solo.title")}</h3>
+                        <p className="text-xs text-muted-foreground">{t("home.features.solo.subtitle")}</p>
+                      </div>
+                    </div>
+                    <ul className="space-y-3">
+                      {[1,2,3,4,5,6].map((i) => (
+                        <li key={i} className="flex items-start gap-2 text-sm">
+                          <CheckCircle size={16} className="text-primary mt-0.5 shrink-0" />
+                          <span>{t(`home.features.solo.f${i}`)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <Link to="/auth"
+                      className="mt-6 block w-full text-center py-2.5 bg-primary text-primary-foreground rounded-lg font-medium text-sm hover:bg-primary/90 transition-colors">
+                      {t("home.features.solo.cta")}
+                    </Link>
+                  </div>
+                </ScrollReveal>
               </div>
-            </ScrollReveal>
-          </div>
-        </div>
-      </section>
+            </div>
+          </section>
 
-      {/* CTA */}
-      <section className="py-20 px-4 sm:px-6 bg-card/30">
-        <div className="container max-w-3xl mx-auto text-center">
-          <ScrollReveal>
-            <h2 className="text-3xl sm:text-4xl font-extrabold mb-4">{t("home.cta.title")}</h2>
-            <p className="text-muted-foreground mb-8">{t("home.cta.desc")}</p>
-            <Link to="/auth"
-              className="inline-flex px-8 py-3 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90 transition-colors items-center gap-2">
-              {t("home.hero.getStarted")} <ArrowRight size={18} />
-            </Link>
-          </ScrollReveal>
-        </div>
-      </section>
+          <section className="py-20 px-4 sm:px-6 bg-card/30">
+            <div className="container max-w-3xl mx-auto text-center">
+              <ScrollReveal>
+                <h2 className="text-3xl sm:text-4xl font-extrabold mb-4">{t("home.cta.title")}</h2>
+                <p className="text-muted-foreground mb-8">{t("home.cta.desc")}</p>
+                <Link to="/auth"
+                  className="inline-flex px-8 py-3 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90 transition-colors items-center gap-2">
+                  {t("home.hero.getStarted")} <ArrowRight size={18} />
+                </Link>
+              </ScrollReveal>
+            </div>
+          </section>
+        </>
+      )}
 
       {/* Footer */}
       <footer className="border-t border-border/50 py-12 px-4 sm:px-6">

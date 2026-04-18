@@ -12,12 +12,14 @@ import AuditTrailPanel from "@/components/AuditTrailPanel";
 import AlertsPanel from "@/components/AlertsPanel";
 import ModelVersionPanel from "@/components/ModelVersionPanel";
 import JobScreeningDemo from "@/components/JobScreeningDemo";
+import LoanApprovalSystem from "@/components/LoanApprovalSystem";
 import UserMenu from "@/components/UserMenu";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import Logo from "@/components/Logo";
 import ThemeToggle from "@/components/ThemeToggle";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { logAuditEvent } from "@/hooks/useAuditLog";
-import { Home, FileSearch } from "lucide-react";
+import { Home, FileSearch, Banknote, Database } from "lucide-react";
 
 export default function Index() {
   const { t } = useTranslation();
@@ -38,6 +40,29 @@ export default function Index() {
       method: "threshold_calibration",
     });
   };
+
+  // Core fairness pipeline (CSV-based) used by all domains
+  const CorePipeline = (
+    <div className="space-y-6">
+      <CsvUploader domain={selectedDomain} />
+      <StatsBar domain={domain} mitigated={mitigated} />
+      <div className="grid md:grid-cols-2 gap-6">
+        <RepresentationPanel domain={domain} />
+        <FairnessPanel domain={domain} />
+      </div>
+      <MitigationPanel domain={domain} mitigated={mitigated} onMitigate={handleMitigate} />
+      <div className="grid md:grid-cols-2 gap-6">
+        <ModelVersionPanel domain={selectedDomain} />
+        <AlertsPanel />
+      </div>
+      <AuditTrailPanel />
+      <div className="glass-card p-4 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span>{t("footer.sensitiveAttr")}: <span className="text-foreground font-medium">{domain.sensitiveAttribute}</span></span>
+        <span>{t("footer.pipeline")}</span>
+        <span>{t("footer.framework")}</span>
+      </div>
+    </div>
+  );
 
   return (
     <div className="min-h-screen bg-background">
@@ -75,38 +100,43 @@ export default function Index() {
           {domain.description}
         </div>
 
-        <CsvUploader domain={selectedDomain} />
-
-        <StatsBar domain={domain} mitigated={mitigated} />
-
-        <div className="grid grid-cols-2 gap-6">
-          <RepresentationPanel domain={domain} />
-          <FairnessPanel domain={domain} />
-        </div>
-
-        <MitigationPanel domain={domain} mitigated={mitigated} onMitigate={handleMitigate} />
-
-        <div className="grid grid-cols-2 gap-6">
-          <ModelVersionPanel domain={selectedDomain} />
-          <AlertsPanel />
-        </div>
-
-        <AuditTrailPanel />
-
-        {/* AI Resume Screener */}
-        <div className="glass-card p-6">
-          <div className="flex items-center gap-2 mb-4">
-            <FileSearch size={20} className="text-primary" />
-            <h3 className="text-lg font-bold">AI Resume Screener — Bias Detection</h3>
-          </div>
-          <JobScreeningDemo />
-        </div>
-
-        <div className="glass-card p-4 flex items-center justify-between text-xs text-muted-foreground">
-          <span>{t("footer.sensitiveAttr")}: <span className="text-foreground font-medium">{domain.sensitiveAttribute}</span></span>
-          <span>{t("footer.pipeline")}</span>
-          <span>{t("footer.framework")}</span>
-        </div>
+        {selectedDomain === "job" ? (
+          <Tabs defaultValue="csv" className="w-full">
+            <TabsList className="grid w-full sm:w-auto grid-cols-2 sm:inline-grid">
+              <TabsTrigger value="csv" className="gap-2"><Database size={14} /> CSV Analysis</TabsTrigger>
+              <TabsTrigger value="resume" className="gap-2"><FileSearch size={14} /> Resume Screener</TabsTrigger>
+            </TabsList>
+            <TabsContent value="csv" className="mt-6">{CorePipeline}</TabsContent>
+            <TabsContent value="resume" className="mt-6">
+              <div className="glass-card p-6">
+                <div className="flex items-center gap-2 mb-4">
+                  <FileSearch size={20} className="text-primary" />
+                  <h3 className="text-lg font-bold">AI Resume Screener — Bias Detection</h3>
+                </div>
+                <JobScreeningDemo />
+              </div>
+            </TabsContent>
+          </Tabs>
+        ) : selectedDomain === "banking" ? (
+          <Tabs defaultValue="csv" className="w-full">
+            <TabsList className="grid w-full sm:w-auto grid-cols-2 sm:inline-grid">
+              <TabsTrigger value="csv" className="gap-2"><Database size={14} /> CSV Analysis</TabsTrigger>
+              <TabsTrigger value="loan" className="gap-2"><Banknote size={14} /> Loan Approval</TabsTrigger>
+            </TabsList>
+            <TabsContent value="csv" className="mt-6">{CorePipeline}</TabsContent>
+            <TabsContent value="loan" className="mt-6">
+              <div className="glass-card p-6">
+                <div className="flex items-center gap-2 mb-4">
+                  <Banknote size={20} className="text-primary" />
+                  <h3 className="text-lg font-bold">AI Loan Approval System</h3>
+                </div>
+                <LoanApprovalSystem />
+              </div>
+            </TabsContent>
+          </Tabs>
+        ) : (
+          CorePipeline
+        )}
       </main>
     </div>
   );

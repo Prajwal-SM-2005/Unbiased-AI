@@ -1,6 +1,6 @@
 import { useState, useRef, useMemo } from "react";
 import {
-  Upload, Search, BarChart3, SlidersHorizontal, User, Code2,
+  Upload, Search, BarChart3, SlidersHorizontal, User,
   GraduationCap, Briefcase, AlertTriangle, CheckCircle, XCircle,
   ArrowRight, RotateCcw, FileText, X, Trophy, Target,
   Save, Download, FileJson

@@ -128,14 +128,19 @@
 
   .light body {
     background-image:
-      radial-gradient(ellipse 80% 60% at 0% 0%, hsl(var(--primary) / 0.14), transparent 50%),
-      radial-gradient(ellipse 70% 50% at 100% 100%, hsl(var(--accent) / 0.12), transparent 55%),
-      radial-gradient(ellipse 50% 40% at 50% 0%, hsl(195 100% 92% / 0.6), transparent 60%),
-      linear-gradient(180deg, hsl(210 40% 99%) 0%, hsl(210 35% 96%) 100%);
+      radial-gradient(ellipse 60% 45% at 12% 8%, hsl(199 95% 78% / 0.45), transparent 60%),
+      radial-gradient(ellipse 55% 40% at 88% 92%, hsl(162 80% 72% / 0.40), transparent 60%),
+      radial-gradient(ellipse 45% 35% at 50% 50%, hsl(280 70% 85% / 0.25), transparent 65%),
+      radial-gradient(ellipse 70% 50% at 95% 5%, hsl(38 95% 80% / 0.30), transparent 60%),
+      linear-gradient(135deg, hsl(210 60% 98%) 0%, hsl(195 50% 95%) 50%, hsl(220 45% 96%) 100%);
   }
 
   .light body::before {
-    background-image: radial-gradient(circle at 1px 1px, hsl(var(--primary) / 0.08) 1px, transparent 0);
+    background-image:
+      linear-gradient(hsl(var(--primary) / 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(var(--primary) / 0.05) 1px, transparent 1px);
+    background-size: 40px 40px;
+    mask-image: radial-gradient(ellipse 80% 70% at 50% 50%, black, transparent 85%);
   }
 
   h1, h2, h3, h4 {

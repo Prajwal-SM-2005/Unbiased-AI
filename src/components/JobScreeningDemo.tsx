@@ -78,7 +78,7 @@ const pipelineSteps = [
   { icon: Search, label: "Detect Bias", key: "detect" },
   { icon: BarChart3, label: "Measure Fairness", key: "measure" },
   { icon: SlidersHorizontal, label: "Mitigate", key: "mitigate" },
-  { icon: Code2, label: "Technical Round", key: "technical" },
+  { icon: Trophy, label: "Shortlist", key: "shortlist" },
 ];
 
 export default function JobScreeningDemo() {
@@ -87,21 +87,22 @@ export default function JobScreeningDemo() {
   const [files, setFiles] = useState<ResumeFile[]>([]);
   const [activeStep, setActiveStep] = useState(0);
   const [showFair, setShowFair] = useState(false);
-  const [technicalRun, setTechnicalRun] = useState(false);
+  const [shortlistRun, setShortlistRun] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const candidates = useMemo(() => generateCandidates(files, domain), [files, domain]);
 
   const rankedCandidates = useMemo(() => {
-    if (!technicalRun) return candidates;
+    if (!shortlistRun) return candidates;
     return [...candidates]
-      .map((c) => {
-        const tech = Math.floor(50 + (c.fairScore / 100) * 40 + Math.random() * 10);
-        return { ...c, technicalScore: Math.min(100, tech) };
-      })
-      .sort((a, b) => (b.technicalScore! + b.fairScore) - (a.technicalScore! + a.fairScore))
+      .sort((a, b) => b.fairScore - a.fairScore)
       .map((c, i) => ({ ...c, finalDecision: i < openings ? ("hired" as const) : ("rejected" as const) }));
-  }, [candidates, technicalRun, openings]);
+  }, [candidates, shortlistRun, openings]);
+
+  const shortlisted = useMemo(
+    () => rankedCandidates.filter((c) => c.finalDecision === "hired"),
+    [rankedCandidates]
+  );
 
   const handleFiles = (list: FileList | null) => {
     if (!list) return;
@@ -120,14 +121,14 @@ export default function JobScreeningDemo() {
     setFiles([]);
     setActiveStep(0);
     setShowFair(false);
-    setTechnicalRun(false);
+    setShortlistRun(false);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const goToStep = (i: number) => {
     setActiveStep(i);
     setShowFair(i >= 3);
-    if (i < 4) setTechnicalRun(false);
+    if (i < 4) setShortlistRun(false);
   };
 
   const TARGET_SCORE = 70;
@@ -152,7 +153,7 @@ export default function JobScreeningDemo() {
         saved_at: new Date().toISOString(),
       } as any,
       mitigation_applied: showFair,
-      status: technicalRun ? "completed" : "in_progress",
+      status: shortlistRun ? "completed" : "in_progress",
     };
     const { error } = await supabase.from("bias_reports").insert(payload);
     if (error) toast.error("Save failed: " + error.message);
@@ -424,16 +425,16 @@ export default function JobScreeningDemo() {
               ))}
             </div>
 
-            {showFair && !technicalRun && (
+            {showFair && !shortlistRun && (
               <div className="mt-5 flex justify-end">
                 <Button
                   onClick={() => {
-                    setTechnicalRun(true);
+                    setShortlistRun(true);
                     setActiveStep(4);
                   }}
                   className="gap-2"
                 >
-                  <Code2 size={14} /> Proceed to Technical Round
+                  <Trophy size={14} /> Generate Shortlist
                 </Button>
               </div>
             )}
@@ -441,61 +442,58 @@ export default function JobScreeningDemo() {
         </ScrollReveal>
       )}
 
-      {/* Technical Round */}
-      {technicalRun && (
+      {/* Shortlisted Candidates */}
+      {shortlistRun && (
         <ScrollReveal delay={100}>
           <div className="glass-card p-6">
             <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
               <h4 className="text-base font-bold flex items-center gap-2">
-                <Code2 size={18} className="text-primary" /> Technical Round Evaluation
+                <Trophy size={18} className="text-accent" /> Shortlisted Candidates
               </h4>
               <span className="text-xs text-muted-foreground flex items-center gap-1">
-                <Target size={12} /> {openings} opening{openings !== 1 ? "s" : ""} available
+                <Target size={12} /> {shortlisted.length} of {openings} opening{openings !== 1 ? "s" : ""} filled
               </span>
             </div>
 
-            <div className="grid gap-3">
-              {rankedCandidates.map((c, i) => (
-                <div
-                  key={c.id}
-                  className={`flex items-center gap-4 p-4 rounded-lg border transition-all ${
-                    c.finalDecision === "hired"
-                      ? "bg-accent/5 border-accent/30"
-                      : "bg-secondary/20 border-border/50"
-                  }`}
-                >
-                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary shrink-0">
-                    #{i + 1}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-semibold text-sm">{c.name}</span>
-                      {c.finalDecision === "hired" ? (
-                        <span className="flex items-center gap-1 text-xs text-accent">
+            {shortlisted.length === 0 ? (
+              <div className="text-center py-8 text-sm text-muted-foreground">
+                No candidates met the threshold for shortlisting.
+              </div>
+            ) : (
+              <div className="grid gap-3">
+                {shortlisted.map((c, i) => (
+                  <div
+                    key={c.id}
+                    className="flex items-center gap-4 p-4 rounded-lg border bg-accent/5 border-accent/30 hover-lift"
+                  >
+                    <div className="w-9 h-9 rounded-full bg-accent/15 flex items-center justify-center text-xs font-bold text-accent shrink-0">
+                      #{i + 1}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-semibold text-sm">{c.name}</span>
+                        <span className="flex items-center gap-1 text-xs text-accent font-medium">
                           <Trophy size={12} /> Selected
                         </span>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">Not selected</span>
-                      )}
+                      </div>
+                      <div className="text-xs text-muted-foreground mt-1 flex items-center gap-3 flex-wrap">
+                        <span className="flex items-center gap-1"><GraduationCap size={11} /> {c.education}</span>
+                        <span className="flex items-center gap-1"><Briefcase size={11} /> {c.experience}</span>
+                      </div>
                     </div>
-                    <div className="text-xs text-muted-foreground mt-1">
-                      Resume: {c.fairScore} • Technical: {c.technicalScore} • Combined: {c.fairScore + (c.technicalScore || 0)}
-                    </div>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <div className="text-xs text-muted-foreground">Tech Score</div>
-                    <div className={`text-xl font-bold ${c.finalDecision === "hired" ? "text-accent" : "text-foreground"}`}>
-                      {c.technicalScore}
+                    <div className="text-right shrink-0">
+                      <div className="text-[10px] uppercase text-muted-foreground">Fair Score</div>
+                      <div className="text-2xl font-bold text-accent">{c.fairScore}</div>
                     </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
 
             <div className="mt-4 p-3 bg-accent/5 border border-accent/20 rounded-lg text-xs text-accent flex items-center gap-2">
               <CheckCircle size={14} />
               <span>
-                <strong>Final selection complete:</strong> Top {openings} candidate{openings !== 1 ? "s" : ""} selected based on fair resume score + technical round performance.
+                <strong>Shortlisting complete:</strong> Top {shortlisted.length} candidate{shortlisted.length !== 1 ? "s" : ""} selected based on bias-corrected fair scores.
               </span>
             </div>
           </div>

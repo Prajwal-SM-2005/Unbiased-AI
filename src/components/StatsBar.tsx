@@ -11,14 +11,16 @@ export default function StatsBar({ domain, mitigated }: Props) {
   const { t } = useTranslation();
   const total = getTotalSamples(domain);
   const ratio = getMinorityRatio(domain);
-  const worstGroup = domain.groups.reduce((a, b) => (getFNR(a) > getFNR(b) ? a : b));
-  const worstFNR = mitigated ? getMitigatedFNR(worstGroup) : getFNR(worstGroup);
+  const fnrValues = domain.groups.map((g) => (mitigated ? getMitigatedFNR(g) : getFNR(g)));
+  const worstFNR = Math.max(...fnrValues);
+  const bestFNR = Math.min(...fnrValues);
+  const disparityPct = ((worstFNR - bestFNR) * 100).toFixed(1);
 
   const stats = [
     { label: t("stats.totalSamples"), value: total.toLocaleString(), icon: Database, color: "text-primary" },
     { label: t("stats.minorityRatio"), value: `${(ratio * 100).toFixed(1)}%`, icon: AlertTriangle, color: ratio < 0.25 ? "text-warning" : "text-success" },
-    { label: t("stats.maxFnr"), value: `${(worstFNR * 100).toFixed(0)}%`, icon: Shield, color: mitigated ? "text-success" : "text-destructive" },
-    { label: t("stats.disparity"), value: domain.groups.length.toString(), icon: Users, color: "text-chart-4" },
+    { label: `${t("stats.maxFnr")}${mitigated ? " (mitigated)" : ""}`, value: `${(worstFNR * 100).toFixed(0)}%`, icon: Shield, color: mitigated ? "text-success" : worstFNR > 0.4 ? "text-destructive" : "text-warning" },
+    { label: "Disparity", value: `${disparityPct}%`, icon: Users, color: parseFloat(disparityPct) > 30 ? "text-destructive" : "text-success" },
   ];
 
   return (

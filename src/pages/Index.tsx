@@ -13,6 +13,7 @@ import AlertsPanel from "@/components/AlertsPanel";
 import ModelVersionPanel from "@/components/ModelVersionPanel";
 import JobScreeningDemo from "@/components/JobScreeningDemo";
 import LoanApprovalSystem from "@/components/LoanApprovalSystem";
+import DomainAnalysisActions from "@/components/DomainAnalysisActions";
 import UserMenu from "@/components/UserMenu";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import Logo from "@/components/Logo";
@@ -24,26 +25,42 @@ import { Home, FileSearch, Banknote, Database } from "lucide-react";
 export default function Index() {
   const { t } = useTranslation();
   const [selectedDomain, setSelectedDomain] = useState<Domain>("healthcare");
-  const [mitigated, setMitigated] = useState(false);
+  // Per-domain mitigation state — fully isolated
+  const [mitigatedMap, setMitigatedMap] = useState<Record<Domain, boolean>>({
+    healthcare: false,
+    banking: false,
+    job: false,
+  });
+  // Per-domain reset key — bump to remount sub-tree (clears CSV uploader, charts, etc.)
+  const [resetKey, setResetKey] = useState<Record<Domain, number>>({
+    healthcare: 0,
+    banking: 0,
+    job: 0,
+  });
 
   const domain = domains[selectedDomain];
+  const mitigated = mitigatedMap[selectedDomain];
 
   const handleDomainChange = (d: Domain) => {
     setSelectedDomain(d);
-    setMitigated(false);
   };
 
   const handleMitigate = async () => {
-    setMitigated(true);
+    setMitigatedMap((prev) => ({ ...prev, [selectedDomain]: true }));
     await logAuditEvent("mitigation_applied", "domain", undefined, {
       domain: selectedDomain,
       method: "threshold_calibration",
     });
   };
 
-  // Core fairness pipeline (CSV-based) used by all domains
+  const handleResetDomain = () => {
+    setMitigatedMap((prev) => ({ ...prev, [selectedDomain]: false }));
+    setResetKey((prev) => ({ ...prev, [selectedDomain]: prev[selectedDomain] + 1 }));
+  };
+
+  // Core fairness pipeline (CSV-based) — keyed per-domain so each section is isolated
   const CorePipeline = (
-    <div className="space-y-6">
+    <div key={`${selectedDomain}-${resetKey[selectedDomain]}`} className="space-y-6">
       <CsvUploader domain={selectedDomain} />
       <StatsBar domain={domain} mitigated={mitigated} />
       <div className="grid md:grid-cols-2 gap-6">
@@ -51,6 +68,12 @@ export default function Index() {
         <FairnessPanel domain={domain} />
       </div>
       <MitigationPanel domain={domain} mitigated={mitigated} onMitigate={handleMitigate} />
+      <DomainAnalysisActions
+        domain={selectedDomain}
+        domainConfig={domain}
+        mitigated={mitigated}
+        onReset={handleResetDomain}
+      />
       <div className="grid md:grid-cols-2 gap-6">
         <ModelVersionPanel domain={selectedDomain} />
         <AlertsPanel />

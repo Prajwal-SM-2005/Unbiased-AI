@@ -3,7 +3,9 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
-import { Shield, Mail, Lock, User, ArrowRight } from "lucide-react";
+import { Shield, Mail, Lock, User, ArrowRight, Home } from "lucide-react";
+import { Link } from "react-router-dom";
+import Logo from "@/components/Logo";
 import { useToast } from "@/hooks/use-toast";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 
@@ -93,8 +95,14 @@ export default function Auth() {
   if (showReset) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-6">
+        <div className="absolute top-4 left-4 flex items-center gap-3">
+          <Logo />
+          <Link to="/" className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors btn-press px-2 py-1 rounded-md hover:bg-secondary">
+            <Home size={14} /> Back to Home
+          </Link>
+        </div>
         <div className="absolute top-4 right-4"><LanguageSwitcher /></div>
-        <div className="glass-card p-8 w-full max-w-md animate-fade-in">
+        <div className="glass-card p-8 w-full max-w-md animate-fade-in mt-16">
           <div className="flex items-center gap-3 mb-6">
             <div className="w-10 h-10 rounded-lg bg-primary/15 flex items-center justify-center glow-primary">
               <Shield className="text-primary" size={22} />
@@ -125,8 +133,14 @@ export default function Auth() {
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-6">
+      <div className="absolute top-4 left-4 flex items-center gap-3">
+        <Logo />
+        <Link to="/" className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors btn-press px-2 py-1 rounded-md hover:bg-secondary">
+          <Home size={14} /> Back to Home
+        </Link>
+      </div>
       <div className="absolute top-4 right-4"><LanguageSwitcher /></div>
-      <div className="glass-card p-8 w-full max-w-md animate-fade-in">
+      <div className="glass-card p-8 w-full max-w-md animate-fade-in mt-16">
         <div className="flex items-center gap-3 mb-6">
           <div className="w-10 h-10 rounded-lg bg-primary/15 flex items-center justify-center glow-primary">
             <Shield className="text-primary" size={22} />

@@ -1,16 +1,18 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useNavigate, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
-import { Shield, Mail, Lock, User, ArrowRight, Home } from "lucide-react";
-import { Link } from "react-router-dom";
-import Logo from "@/components/Logo";
+import { Shield, Mail, Lock, User, ArrowRight, Home, Sparkles, CheckCircle2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import Logo from "@/components/Logo";
+import ThemeToggle from "@/components/ThemeToggle";
 
 export default function Auth() {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -19,6 +21,11 @@ export default function Auth() {
   const [showReset, setShowReset] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
+
+  // If already logged in, send to homepage
+  useEffect(() => {
+    if (user) navigate("/", { replace: true });
+  }, [user, navigate]);
 
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,7 +36,7 @@ export default function Auth() {
       if (error) {
         toast({ title: "Login failed", description: error.message, variant: "destructive" });
       } else {
-        navigate("/");
+        navigate("/", { replace: true });
       }
     } else {
       const { error } = await supabase.auth.signUp({
@@ -37,7 +44,7 @@ export default function Auth() {
         password,
         options: {
           data: { display_name: displayName },
-          emailRedirectTo: window.location.origin,
+          emailRedirectTo: `${window.location.origin}/`,
         },
       });
       if (error) {
@@ -52,20 +59,15 @@ export default function Auth() {
   const handleGoogleSignIn = async () => {
     setLoading(true);
     const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin,
+      redirect_uri: `${window.location.origin}/`,
     });
-
     if (result.error) {
       toast({ title: "Google sign-in failed", description: String(result.error), variant: "destructive" });
       setLoading(false);
       return;
     }
-
-    if (result.redirected) {
-      return;
-    }
-
-    navigate("/");
+    if (result.redirected) return;
+    navigate("/", { replace: true });
     setLoading(false);
   };
 
@@ -92,20 +94,56 @@ export default function Auth() {
     </svg>
   );
 
-  if (showReset) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-6">
-        <div className="absolute top-4 left-4 flex items-center gap-3">
+  // Top bar with Logo + Back to Home (always rendered, fixed at top of viewport)
+  const TopBar = () => (
+    <header className="fixed top-0 left-0 right-0 z-50 border-b border-border/40 bg-background/70 backdrop-blur-xl">
+      <div className="container max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+        <div className="flex items-center gap-3">
           <Logo />
-          <Link to="/" className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors btn-press px-2 py-1 rounded-md hover:bg-secondary">
+          <Link
+            to="/"
+            className="hidden sm:flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-all px-3 py-1.5 rounded-md hover:bg-secondary border border-transparent hover:border-border btn-press"
+          >
             <Home size={14} /> Back to Home
           </Link>
         </div>
-        <div className="absolute top-4 right-4"><LanguageSwitcher /></div>
-        <div className="glass-card p-8 w-full max-w-md animate-fade-in mt-16">
+        <div className="flex items-center gap-2">
+          <LanguageSwitcher />
+          <ThemeToggle />
+        </div>
+      </div>
+    </header>
+  );
+
+  // Soft branded background — works in both light & dark themes
+  const Backdrop = () => (
+    <>
+      <div
+        aria-hidden
+        className="absolute inset-0 -z-10"
+        style={{
+          background:
+            "radial-gradient(1000px 600px at 15% 10%, hsl(var(--primary) / 0.18), transparent 60%)," +
+            "radial-gradient(900px 500px at 85% 90%, hsl(var(--accent) / 0.18), transparent 60%)," +
+            "radial-gradient(700px 400px at 50% 50%, hsl(var(--primary) / 0.08), transparent 70%)",
+        }}
+      />
+      <div
+        aria-hidden
+        className="absolute inset-0 -z-10 opacity-[0.25] [background-image:linear-gradient(hsl(var(--border))_1px,transparent_1px),linear-gradient(90deg,hsl(var(--border))_1px,transparent_1px)] [background-size:42px_42px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]"
+      />
+    </>
+  );
+
+  if (showReset) {
+    return (
+      <div className="relative min-h-screen bg-background flex items-center justify-center p-6 pt-24">
+        <Backdrop />
+        <TopBar />
+        <div className="glass-card p-8 w-full max-w-md animate-fade-in shadow-2xl shadow-primary/10 border-primary/10">
           <div className="flex items-center gap-3 mb-6">
-            <div className="w-10 h-10 rounded-lg bg-primary/15 flex items-center justify-center glow-primary">
-              <Shield className="text-primary" size={22} />
+            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center shadow-lg shadow-primary/30">
+              <Shield className="text-primary-foreground" size={22} />
             </div>
             <div>
               <h1 className="text-xl font-bold text-foreground">{t("auth.resetPassword")}</h1>
@@ -116,91 +154,146 @@ export default function Auth() {
             <div className="relative">
               <Mail className="absolute left-3 top-3 text-muted-foreground" size={16} />
               <input type="email" placeholder={t("auth.email")} value={email} onChange={(e) => setEmail(e.target.value)} required
-                className="w-full pl-10 pr-4 py-2.5 bg-secondary border border-border rounded-lg text-foreground text-sm focus:outline-none focus:ring-1 focus:ring-primary" />
+                className="w-full pl-10 pr-4 py-2.5 bg-secondary/60 border border-border rounded-lg text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all" />
             </div>
             <button type="submit" disabled={loading}
-              className="w-full py-2.5 bg-primary text-primary-foreground rounded-lg font-medium text-sm hover:bg-primary/90 transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
+              className="w-full py-2.5 bg-gradient-to-r from-primary to-accent text-primary-foreground rounded-lg font-medium text-sm hover:shadow-lg hover:shadow-primary/30 transition-all duration-200 hover:-translate-y-0.5 active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2">
               {loading ? t("auth.sending") : t("auth.sendResetLink")} <ArrowRight size={16} />
             </button>
           </form>
-          <button onClick={() => setShowReset(false)} className="mt-4 text-sm text-muted-foreground hover:text-primary transition-colors w-full text-center">
-            {t("auth.backToLogin")}
-          </button>
+          <div className="mt-5 flex items-center justify-between text-sm">
+            <button onClick={() => setShowReset(false)} className="text-muted-foreground hover:text-primary transition-colors">
+              {t("auth.backToLogin")}
+            </button>
+            <Link to="/" className="flex items-center gap-1 text-muted-foreground hover:text-primary transition-colors">
+              <Home size={13} /> Home
+            </Link>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-6">
-      <div className="absolute top-4 left-4 flex items-center gap-3">
-        <Logo />
-        <Link to="/" className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors btn-press px-2 py-1 rounded-md hover:bg-secondary">
-          <Home size={14} /> Back to Home
-        </Link>
-      </div>
-      <div className="absolute top-4 right-4"><LanguageSwitcher /></div>
-      <div className="glass-card p-8 w-full max-w-md animate-fade-in mt-16">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-10 h-10 rounded-lg bg-primary/15 flex items-center justify-center glow-primary">
-            <Shield className="text-primary" size={22} />
+    <div className="relative min-h-screen bg-background flex items-center justify-center p-6 pt-24 overflow-hidden">
+      <Backdrop />
+      <TopBar />
+
+      <div className="grid lg:grid-cols-2 gap-10 w-full max-w-5xl items-center">
+        {/* Left: Brand panel */}
+        <div className="hidden lg:block animate-fade-in">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-medium mb-5">
+            <Sparkles size={13} /> Fairness-first AI
           </div>
-          <div>
-            <h1 className="text-xl font-bold text-foreground">{isLogin ? t("auth.welcomeBack") : t("auth.createAccount")}</h1>
-            <p className="text-xs text-muted-foreground">{t("header.subtitle")}</p>
-          </div>
+          <h2 className="text-4xl font-extrabold tracking-tight mb-4 leading-tight">
+            <span className="gradient-text-primary">Detect, measure, and</span>
+            <br />
+            <span className="text-foreground">mitigate AI bias</span>
+          </h2>
+          <p className="text-muted-foreground mb-6 leading-relaxed">
+            Sign in to access your dashboard, run audits across healthcare, banking and job-screening models, and export compliance-ready fairness reports.
+          </p>
+          <ul className="space-y-3">
+            {[
+              "Per-domain bias analysis & history",
+              "AI-powered loan approval & resume screening",
+              "Audit trail and exportable reports",
+            ].map((p) => (
+              <li key={p} className="flex items-start gap-2.5 text-sm">
+                <CheckCircle2 size={18} className="text-accent mt-0.5 shrink-0" />
+                <span>{p}</span>
+              </li>
+            ))}
+          </ul>
         </div>
 
-        {/* Google Sign-In */}
-        <button
-          onClick={handleGoogleSignIn}
-          disabled={loading}
-          className="w-full py-2.5 mb-4 bg-secondary border border-border rounded-lg font-medium text-sm hover:bg-secondary/80 transition-colors disabled:opacity-50 flex items-center justify-center gap-3"
-        >
-          <GoogleIcon />
-          Continue with Google
-        </button>
-
-        <div className="flex items-center gap-3 mb-4">
-          <div className="flex-1 h-px bg-border" />
-          <span className="text-xs text-muted-foreground">or</span>
-          <div className="flex-1 h-px bg-border" />
-        </div>
-
-        <form onSubmit={handleAuth} className="space-y-4">
-          {!isLogin && (
-            <div className="relative">
-              <User className="absolute left-3 top-3 text-muted-foreground" size={16} />
-              <input type="text" placeholder={t("auth.displayName")} value={displayName} onChange={(e) => setDisplayName(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 bg-secondary border border-border rounded-lg text-foreground text-sm focus:outline-none focus:ring-1 focus:ring-primary" />
+        {/* Right: Auth card */}
+        <div className="glass-card p-8 w-full max-w-md mx-auto animate-fade-in shadow-2xl shadow-primary/10 border-primary/10">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center shadow-lg shadow-primary/30">
+              <Shield className="text-primary-foreground" size={22} />
             </div>
-          )}
-          <div className="relative">
-            <Mail className="absolute left-3 top-3 text-muted-foreground" size={16} />
-            <input type="email" placeholder={t("auth.email")} value={email} onChange={(e) => setEmail(e.target.value)} required
-              className="w-full pl-10 pr-4 py-2.5 bg-secondary border border-border rounded-lg text-foreground text-sm focus:outline-none focus:ring-1 focus:ring-primary" />
-          </div>
-          <div className="relative">
-            <Lock className="absolute left-3 top-3 text-muted-foreground" size={16} />
-            <input type="password" placeholder={t("auth.password")} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6}
-              className="w-full pl-10 pr-4 py-2.5 bg-secondary border border-border rounded-lg text-foreground text-sm focus:outline-none focus:ring-1 focus:ring-primary" />
+            <div>
+              <h1 className="text-xl font-bold text-foreground">{isLogin ? t("auth.welcomeBack") : t("auth.createAccount")}</h1>
+              <p className="text-xs text-muted-foreground">{t("header.subtitle")}</p>
+            </div>
           </div>
 
-          <button type="submit" disabled={loading}
-            className="w-full py-2.5 bg-primary text-primary-foreground rounded-lg font-medium text-sm hover:bg-primary/90 transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
-            {loading ? t("auth.pleaseWait") : isLogin ? t("auth.signIn") : t("auth.createAccount")} <ArrowRight size={16} />
-          </button>
-        </form>
-
-        <div className="mt-4 flex items-center justify-between text-sm">
-          <button onClick={() => setIsLogin(!isLogin)} className="text-muted-foreground hover:text-primary transition-colors">
-            {isLogin ? t("auth.signUp") : t("auth.haveAccount")}
-          </button>
-          {isLogin && (
-            <button onClick={() => setShowReset(true)} className="text-muted-foreground hover:text-primary transition-colors">
-              {t("auth.forgotPassword")}
+          {/* Login / Register toggle pill */}
+          <div className="flex p-1 bg-secondary/60 rounded-lg mb-5 border border-border/60">
+            <button
+              type="button"
+              onClick={() => setIsLogin(true)}
+              className={`flex-1 py-2 text-xs font-semibold rounded-md transition-all ${
+                isLogin ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Sign In
             </button>
-          )}
+            <button
+              type="button"
+              onClick={() => setIsLogin(false)}
+              className={`flex-1 py-2 text-xs font-semibold rounded-md transition-all ${
+                !isLogin ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Register
+            </button>
+          </div>
+
+          {/* Google */}
+          <button
+            onClick={handleGoogleSignIn}
+            disabled={loading}
+            className="w-full py-2.5 mb-4 bg-secondary/60 border border-border rounded-lg font-medium text-sm hover:bg-secondary transition-all duration-200 hover:-translate-y-0.5 active:scale-95 disabled:opacity-50 flex items-center justify-center gap-3"
+          >
+            <GoogleIcon />
+            Continue with Google
+          </button>
+
+          <div className="flex items-center gap-3 mb-4">
+            <div className="flex-1 h-px bg-border" />
+            <span className="text-xs text-muted-foreground">or</span>
+            <div className="flex-1 h-px bg-border" />
+          </div>
+
+          <form onSubmit={handleAuth} className="space-y-3.5">
+            {!isLogin && (
+              <div className="relative">
+                <User className="absolute left-3 top-3 text-muted-foreground" size={16} />
+                <input type="text" placeholder={t("auth.displayName")} value={displayName} onChange={(e) => setDisplayName(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2.5 bg-secondary/60 border border-border rounded-lg text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all" />
+              </div>
+            )}
+            <div className="relative">
+              <Mail className="absolute left-3 top-3 text-muted-foreground" size={16} />
+              <input type="email" placeholder={t("auth.email")} value={email} onChange={(e) => setEmail(e.target.value)} required
+                className="w-full pl-10 pr-4 py-2.5 bg-secondary/60 border border-border rounded-lg text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all" />
+            </div>
+            <div className="relative">
+              <Lock className="absolute left-3 top-3 text-muted-foreground" size={16} />
+              <input type="password" placeholder={t("auth.password")} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6}
+                className="w-full pl-10 pr-4 py-2.5 bg-secondary/60 border border-border rounded-lg text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all" />
+            </div>
+
+            <button type="submit" disabled={loading}
+              className="w-full py-2.5 bg-gradient-to-r from-primary to-accent text-primary-foreground rounded-lg font-semibold text-sm hover:shadow-lg hover:shadow-primary/30 transition-all duration-200 hover:-translate-y-0.5 active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2">
+              {loading ? t("auth.pleaseWait") : isLogin ? t("auth.signIn") : t("auth.createAccount")} <ArrowRight size={16} />
+            </button>
+          </form>
+
+          <div className="mt-4 flex items-center justify-between text-xs">
+            {isLogin ? (
+              <button onClick={() => setShowReset(true)} className="text-muted-foreground hover:text-primary transition-colors">
+                {t("auth.forgotPassword")}
+              </button>
+            ) : (
+              <span className="text-muted-foreground">By registering, you agree to our terms.</span>
+            )}
+            <Link to="/" className="flex items-center gap-1 text-muted-foreground hover:text-primary transition-colors font-medium">
+              <Home size={13} /> Back to Home
+            </Link>
+          </div>
         </div>
       </div>
     </div>

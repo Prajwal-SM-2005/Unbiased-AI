@@ -20,6 +20,31 @@ export default function CsvUploader({ domain, onUploadComplete }: Props) {
   const [uploading, setUploading] = useState(false);
   const [uploadedFile, setUploadedFile] = useState<{ name: string; id: string } | null>(null);
 
+  // Domain-specific required column hints (case-insensitive substring match)
+  const DOMAIN_KEYWORDS: Record<Domain, { required: string[]; label: string }> = {
+    healthcare: { required: ["skin", "diagnos", "patient", "fitzpatrick", "lesion", "melanoma"], label: "Healthcare (skin type, diagnosis)" },
+    banking: { required: ["loan", "credit", "income", "employment", "approval", "default"], label: "Banking (loan, credit, income)" },
+    job: { required: ["resume", "candidate", "education", "experience", "hire", "shortlist", "skill"], label: "Job Screening (candidate, education, skills)" },
+  };
+
+  const validateDomain = (header: string): { ok: boolean; reason?: string } => {
+    const lower = header.toLowerCase();
+    const keywords = DOMAIN_KEYWORDS[domain].required;
+    const matches = keywords.filter((k) => lower.includes(k));
+    if (matches.length === 0) {
+      // Check if it matches a different domain
+      const otherDomains = (Object.keys(DOMAIN_KEYWORDS) as Domain[]).filter((d) => d !== domain);
+      const wrongDomain = otherDomains.find((d) => DOMAIN_KEYWORDS[d].required.some((k) => lower.includes(k)));
+      return {
+        ok: false,
+        reason: wrongDomain
+          ? `This CSV looks like a ${DOMAIN_KEYWORDS[wrongDomain].label} dataset. Please switch to the ${wrongDomain} domain or upload a ${DOMAIN_KEYWORDS[domain].label} CSV.`
+          : `CSV does not contain expected columns for ${DOMAIN_KEYWORDS[domain].label}. Expected one of: ${keywords.join(", ")}.`,
+      };
+    }
+    return { ok: true };
+  };
+
   const handleFile = useCallback(async (file: File) => {
     if (!user) return;
     if (!file.name.endsWith(".csv")) {
@@ -31,8 +56,18 @@ export default function CsvUploader({ domain, onUploadComplete }: Props) {
       return;
     }
 
+    // Read & validate header BEFORE upload
+    const text = await file.text();
+    const lines = text.trim().split("\n");
+    const header = lines[0] || "";
+    const validation = validateDomain(header);
+    if (!validation.ok) {
+      toast({ title: "Wrong domain CSV", description: validation.reason, variant: "destructive" });
+      return;
+    }
+
     setUploading(true);
-    const filePath = `${user.id}/${Date.now()}_${file.name}`;
+    const filePath = `${user.id}/${domain}/${Date.now()}_${file.name}`;
 
     const { error: uploadError } = await supabase.storage.from("datasets").upload(filePath, file);
     if (uploadError) {
@@ -41,9 +76,7 @@ export default function CsvUploader({ domain, onUploadComplete }: Props) {
       return;
     }
 
-    const text = await file.text();
-    const lines = text.trim().split("\n");
-    const columns = lines[0]?.split(",").length || 0;
+    const columns = header.split(",").length;
 
     const { data, error } = await supabase.from("datasets").insert({
       user_id: user.id, name: file.name, domain, file_path: filePath,

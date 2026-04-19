@@ -58,10 +58,16 @@ export default function Homepage() {
                   </button>
                 </>
               ) : (
-                <Link to="/auth"
-                  className="px-4 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200 hover:-translate-y-0.5 active:scale-95 hover:shadow-lg hover:shadow-primary/30 flex items-center gap-1.5">
-                  {t("home.nav.login")}
-                </Link>
+                <>
+                  <Link to="/auth"
+                    className="px-3 py-2 text-sm font-medium text-foreground rounded-lg border border-border hover:bg-secondary transition-all duration-200 hover:-translate-y-0.5 active:scale-95">
+                    {t("home.nav.login")}
+                  </Link>
+                  <Link to="/auth"
+                    className="px-4 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200 hover:-translate-y-0.5 active:scale-95 hover:shadow-lg hover:shadow-primary/30 flex items-center gap-1.5">
+                    Register <ArrowRight size={14} />
+                  </Link>
+                </>
               )}
             </div>
 
@@ -90,9 +96,14 @@ export default function Homepage() {
                     </button>
                   </>
                 ) : (
-                  <Link to="/auth" className="block px-3 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg text-center">
-                    {t("home.nav.login")}
-                  </Link>
+                  <>
+                    <Link to="/auth" className="block px-3 py-2 text-sm font-medium border border-border rounded-lg text-center">
+                      {t("home.nav.login")}
+                    </Link>
+                    <Link to="/auth" className="block px-3 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg text-center">
+                      Register
+                    </Link>
+                  </>
                 )}
               </div>
             </div>

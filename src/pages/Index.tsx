@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useAuth } from "@/hooks/useAuth";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Domain, domains } from "@/data/biasData";
@@ -24,6 +25,7 @@ import { Home, FileSearch, Banknote, Database } from "lucide-react";
 
 export default function Index() {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const [selectedDomain, setSelectedDomain] = useState<Domain>("healthcare");
   // Per-domain mitigation state — fully isolated
   const [mitigatedMap, setMitigatedMap] = useState<Record<Domain, boolean>>({
@@ -37,6 +39,18 @@ export default function Index() {
     banking: 0,
     job: 0,
   });
+
+  // Reset ALL analyses to initial state whenever the user changes (login/logout/session change)
+  // or when the dashboard mounts fresh.
+  useEffect(() => {
+    setMitigatedMap({ healthcare: false, banking: false, job: false });
+    setResetKey((prev) => ({
+      healthcare: prev.healthcare + 1,
+      banking: prev.banking + 1,
+      job: prev.job + 1,
+    }));
+    setSelectedDomain("healthcare");
+  }, [user?.id]);
 
   const domain = domains[selectedDomain];
   const mitigated = mitigatedMap[selectedDomain];

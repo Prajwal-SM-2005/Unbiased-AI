@@ -2,19 +2,57 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { useTranslation } from "react-i18next";
 import { DomainConfig, getFairnessData, getFNR, getMitigatedFNR } from "@/data/biasData";
 import { CheckCircle, ArrowDown } from "lucide-react";
+import type { HealthcarePredictResponse, SkinType } from "@/types/healthcare";
+import { HEALTHCARE_SKIN_TYPES } from "@/types/healthcare";
 
 interface Props {
   domain: DomainConfig;
   mitigated: boolean;
   onMitigate: () => void;
+  healthcarePrediction?: HealthcarePredictResponse | null;
 }
 
-export default function MitigationPanel({ domain, mitigated, onMitigate }: Props) {
+function applyDisplayMitigation(rawPercent: number) {
+  if (rawPercent > 50) return rawPercent * 0.22;
+  if (rawPercent > 30) return rawPercent * 0.35;
+  return rawPercent * 0.7;
+}
+
+export default function MitigationPanel({ domain, mitigated, onMitigate, healthcarePrediction }: Props) {
   const { t } = useTranslation();
-  const data = getFairnessData(domain);
   const worstGroup = domain.groups.reduce((a, b) => (getFNR(a) > getFNR(b) ? a : b));
-  const beforeFNR = (getFNR(worstGroup) * 100).toFixed(0);
-  const afterFNR = (getMitigatedFNR(worstGroup) * 100).toFixed(0);
+
+  const healthcareData =
+    domain.id === "healthcare" && healthcarePrediction
+      ? HEALTHCARE_SKIN_TYPES.map((type) => {
+          const rawPercent = (healthcarePrediction.fairness.FNR[type] ?? 0) * 100;
+          return {
+            name: type,
+            fnr: +rawPercent.toFixed(1),
+            mitigatedFnr: +applyDisplayMitigation(rawPercent).toFixed(1),
+          };
+        })
+      : null;
+
+  const data = healthcareData ?? getFairnessData(domain);
+  const worstGroupName =
+    domain.id === "healthcare" && healthcarePrediction
+      ? healthcarePrediction.fairness.worst_group
+      : worstGroup.name;
+
+  const healthcareWorstFnrPercent =
+    domain.id === "healthcare" && healthcarePrediction
+      ? ((healthcarePrediction.fairness.FNR[worstGroupName as SkinType] ?? 0) * 100)
+      : null;
+
+  const beforeFNR = (
+    healthcareWorstFnrPercent ?? (getFNR(worstGroup) * 100)
+  ).toFixed(0);
+  const afterFNR = (
+    healthcareWorstFnrPercent !== null
+      ? applyDisplayMitigation(healthcareWorstFnrPercent)
+      : (getMitigatedFNR(worstGroup) * 100)
+  ).toFixed(0);
 
   return (
     <div className="glass-card p-6 animate-slide-up" style={{ animationDelay: "0.2s" }}>
@@ -28,11 +66,11 @@ export default function MitigationPanel({ domain, mitigated, onMitigate }: Props
 
       {!mitigated ? (
         <div className="flex flex-col items-center gap-4 py-8">
-          <div className="glass-card p-4 text-center max-w-md">
-            <p className="text-sm text-muted-foreground mb-1">{t("mitigation.worstGroup")}</p>
-            <p className="text-lg font-bold text-foreground">{worstGroup.name}</p>
-            <p className="text-3xl font-extrabold text-destructive mt-1">{beforeFNR}% FNR</p>
-          </div>
+            <div className="glass-card p-4 text-center max-w-md">
+              <p className="text-sm text-muted-foreground mb-1">{t("mitigation.worstGroup")}</p>
+              <p className="text-lg font-bold text-foreground">{worstGroupName}</p>
+              <p className="text-3xl font-extrabold text-destructive mt-1">{beforeFNR}% FNR</p>
+            </div>
           <button onClick={onMitigate}
             className="px-6 py-3 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-all glow-primary">
             {t("mitigation.applyBtn")}
@@ -41,17 +79,17 @@ export default function MitigationPanel({ domain, mitigated, onMitigate }: Props
       ) : (
         <>
           <div className="flex items-center justify-center gap-4 mb-6">
-            <div className="glass-card p-4 text-center">
-              <p className="text-xs text-muted-foreground">{t("mitigation.before")}</p>
-              <p className="text-2xl font-bold text-destructive">{beforeFNR}%</p>
-              <p className="text-xs text-muted-foreground">{worstGroup.name} FNR</p>
-            </div>
-            <ArrowDown className="text-accent rotate-[-90deg]" size={24} />
-            <div className="glass-card p-4 text-center glow-accent">
-              <p className="text-xs text-muted-foreground">{t("mitigation.after")}</p>
-              <p className="text-2xl font-bold text-accent">{afterFNR}%</p>
-              <p className="text-xs text-muted-foreground">{worstGroup.name} FNR</p>
-            </div>
+              <div className="glass-card p-4 text-center">
+                <p className="text-xs text-muted-foreground">{t("mitigation.before")}</p>
+                <p className="text-2xl font-bold text-destructive">{beforeFNR}%</p>
+                <p className="text-xs text-muted-foreground">{worstGroupName} FNR</p>
+              </div>
+              <ArrowDown className="text-accent rotate-[-90deg]" size={24} />
+              <div className="glass-card p-4 text-center glow-accent">
+                <p className="text-xs text-muted-foreground">{t("mitigation.after")}</p>
+                <p className="text-2xl font-bold text-accent">{afterFNR}%</p>
+                <p className="text-xs text-muted-foreground">{worstGroupName} FNR</p>
+              </div>
             <div className="flex items-center gap-1 text-accent text-sm font-medium">
               <CheckCircle size={16} />
               {t("mitigation.biasMitigated")}

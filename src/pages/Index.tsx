@@ -72,8 +72,8 @@ export default function Index() {
     setResetKey((prev) => ({ ...prev, [selectedDomain]: prev[selectedDomain] + 1 }));
   };
 
-  // Core fairness pipeline (CSV-based) — keyed per-domain so each section is isolated
-  const CorePipeline = (
+  // Non-healthcare fairness pipeline (CSV-based) — keyed per-domain so each section is isolated
+  const AnalysisPipeline = (
     <div key={`${selectedDomain}-${resetKey[selectedDomain]}`} className="space-y-6">
       <CsvUploader domain={selectedDomain} />
       <StatsBar domain={domain} mitigated={mitigated} />
@@ -98,6 +98,13 @@ export default function Index() {
         <span>{t("footer.pipeline")}</span>
         <span>{t("footer.framework")}</span>
       </div>
+    </div>
+  );
+
+  // Healthcare page: prediction workflow only.
+  const HealthcarePipeline = (
+    <div key={`healthcare-${resetKey.healthcare}`} className="space-y-6">
+      <CsvUploader domain="healthcare" />
     </div>
   );
 
@@ -143,7 +150,7 @@ export default function Index() {
               <TabsTrigger value="csv" className="gap-2"><Database size={14} /> CSV Analysis</TabsTrigger>
               <TabsTrigger value="resume" className="gap-2"><FileSearch size={14} /> Resume Screener</TabsTrigger>
             </TabsList>
-            <TabsContent value="csv" className="mt-6">{CorePipeline}</TabsContent>
+            <TabsContent value="csv" className="mt-6">{AnalysisPipeline}</TabsContent>
             <TabsContent value="resume" className="mt-6">
               <div className="glass-card p-6">
                 <div className="flex items-center gap-2 mb-4">
@@ -160,7 +167,7 @@ export default function Index() {
               <TabsTrigger value="csv" className="gap-2"><Database size={14} /> CSV Analysis</TabsTrigger>
               <TabsTrigger value="loan" className="gap-2"><Banknote size={14} /> Loan Approval</TabsTrigger>
             </TabsList>
-            <TabsContent value="csv" className="mt-6">{CorePipeline}</TabsContent>
+            <TabsContent value="csv" className="mt-6">{AnalysisPipeline}</TabsContent>
             <TabsContent value="loan" className="mt-6">
               <div className="glass-card p-6">
                 <div className="flex items-center gap-2 mb-4">
@@ -172,7 +179,7 @@ export default function Index() {
             </TabsContent>
           </Tabs>
         ) : (
-          CorePipeline
+          HealthcarePipeline
         )}
       </main>
     </div>

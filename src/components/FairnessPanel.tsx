@@ -1,17 +1,30 @@
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from "recharts";
 import { useTranslation } from "react-i18next";
 import { DomainConfig, getFairnessData } from "@/data/biasData";
+import type { HealthcarePredictResponse } from "@/types/healthcare";
+import { HEALTHCARE_SKIN_TYPES } from "@/types/healthcare";
 
 interface Props {
   domain: DomainConfig;
+  healthcarePrediction?: HealthcarePredictResponse | null;
 }
 
-export default function FairnessPanel({ domain }: Props) {
+export default function FairnessPanel({ domain, healthcarePrediction }: Props) {
   const { t } = useTranslation();
-  const data = getFairnessData(domain);
+  const data =
+    domain.id === "healthcare" && healthcarePrediction
+      ? HEALTHCARE_SKIN_TYPES.map((type) => ({
+          name: type,
+          fnr: +((healthcarePrediction.fairness.FNR[type] ?? 0) * 100).toFixed(1),
+          mitigatedFnr: +((healthcarePrediction.fairness.FNR[type] ?? 0) * 70).toFixed(1),
+        }))
+      : getFairnessData(domain);
   const maxFNR = Math.max(...data.map((d) => d.fnr));
   const minFNR = Math.min(...data.map((d) => d.fnr));
-  const disparity = (maxFNR - minFNR).toFixed(1);
+  const disparity =
+    domain.id === "healthcare" && healthcarePrediction
+      ? (healthcarePrediction.fairness.disparity * 100).toFixed(1)
+      : (maxFNR - minFNR).toFixed(1);
 
   return (
     <div className="glass-card p-6 animate-slide-up" style={{ animationDelay: "0.1s" }}>

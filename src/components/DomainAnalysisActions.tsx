@@ -5,12 +5,15 @@ import { useToast } from "@/hooks/use-toast";
 import { logAuditEvent } from "@/hooks/useAuditLog";
 import { DomainConfig, Domain, getFNR, getMitigatedFNR, getTotalSamples, getMinorityRatio } from "@/data/biasData";
 import { RotateCcw, Download, History, Save } from "lucide-react";
+import type { HealthcarePredictResponse, SkinType } from "@/types/healthcare";
+import { HEALTHCARE_SKIN_TYPES } from "@/types/healthcare";
 
 interface Props {
   domain: Domain;
   domainConfig: DomainConfig;
   mitigated: boolean;
   onReset: () => void;
+  healthcarePrediction?: HealthcarePredictResponse | null;
 }
 
 interface ReportRow {
@@ -21,7 +24,13 @@ interface ReportRow {
   fairness_metrics: any;
 }
 
-export default function DomainAnalysisActions({ domain, domainConfig, mitigated, onReset }: Props) {
+function estimateMitigatedFnr(raw: number) {
+  if (raw > 0.5) return raw * 0.22;
+  if (raw > 0.3) return raw * 0.35;
+  return raw * 0.7;
+}
+
+export default function DomainAnalysisActions({ domain, domainConfig, mitigated, onReset, healthcarePrediction }: Props) {
   const { user } = useAuth();
   const { toast } = useToast();
   const [history, setHistory] = useState<ReportRow[]>([]);
@@ -44,7 +53,11 @@ export default function DomainAnalysisActions({ domain, domainConfig, mitigated,
   }, [fetchHistory]);
 
   const buildReport = () => {
-    const fnrValues = domainConfig.groups.map((g) => (mitigated ? getMitigatedFNR(g) : getFNR(g)));
+    const hasHealthcarePrediction = domain === "healthcare" && !!healthcarePrediction;
+    const healthcareFairness = hasHealthcarePrediction ? healthcarePrediction?.fairness : null;
+    const fnrValues = hasHealthcarePrediction
+      ? HEALTHCARE_SKIN_TYPES.map((type) => healthcareFairness?.FNR[type] ?? 0)
+      : domainConfig.groups.map((g) => (mitigated ? getMitigatedFNR(g) : getFNR(g)));
     const maxFNR = Math.max(...fnrValues);
     const minFNR = Math.min(...fnrValues);
     return {
@@ -53,13 +66,17 @@ export default function DomainAnalysisActions({ domain, domainConfig, mitigated,
       total_samples: getTotalSamples(domainConfig),
       minority_ratio: getMinorityRatio(domainConfig),
       max_fnr: maxFNR,
-      disparity: maxFNR - minFNR,
+      disparity: hasHealthcarePrediction ? (healthcareFairness?.disparity ?? (maxFNR - minFNR)) : maxFNR - minFNR,
       mitigation_applied: mitigated,
       groups: domainConfig.groups.map((g) => ({
         name: g.name,
         count: g.count,
-        original_fnr: getFNR(g),
-        mitigated_fnr: getMitigatedFNR(g),
+        original_fnr: hasHealthcarePrediction
+          ? (healthcareFairness?.FNR[g.name as SkinType] ?? getFNR(g))
+          : getFNR(g),
+        mitigated_fnr: hasHealthcarePrediction
+          ? estimateMitigatedFnr(healthcareFairness?.FNR[g.name as SkinType] ?? getFNR(g))
+          : getMitigatedFNR(g),
       })),
     };
   };

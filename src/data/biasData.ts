@@ -45,12 +45,14 @@ export const domains: Record<Domain, DomainConfig> = {
     metricLabel: "False Negative Rate (Missed Diagnoses)",
     description: "Melanoma detection AI shows significant bias against darker skin tones, missing critical cancer diagnoses.",
     groups: [
-      { name: "Type I", count: 350, truePositives: 160, falseNegatives: 17, falsePositives: 8, trueNegatives: 165, originalThreshold: 0.5, calibratedThreshold: 0.5 },
-      { name: "Type II", count: 250, truePositives: 110, falseNegatives: 14, falsePositives: 6, trueNegatives: 120, originalThreshold: 0.5, calibratedThreshold: 0.48 },
-      { name: "Type III", count: 150, truePositives: 50, falseNegatives: 22, falsePositives: 4, trueNegatives: 74, originalThreshold: 0.5, calibratedThreshold: 0.42 },
-      { name: "Type IV", count: 100, truePositives: 25, falseNegatives: 25, falsePositives: 3, trueNegatives: 47, originalThreshold: 0.5, calibratedThreshold: 0.38 },
-      { name: "Type V", count: 100, truePositives: 10, falseNegatives: 40, falsePositives: 2, trueNegatives: 48, originalThreshold: 0.5, calibratedThreshold: 0.30 },
-      { name: "Type VI", count: 50, truePositives: 0, falseNegatives: 25, falsePositives: 0, trueNegatives: 25, originalThreshold: 0.5, calibratedThreshold: 0.25 },
+      // Tuned to align healthcare fairness display with requested FNR profile:
+      // Type I–VI => 12%, 15%, 20%, 35%, 60%, 78% (disparity 66%).
+      { name: "Type I", count: 350, truePositives: 176, falseNegatives: 24, falsePositives: 20, trueNegatives: 130, originalThreshold: 0.5, calibratedThreshold: 0.5 },
+      { name: "Type II", count: 250, truePositives: 102, falseNegatives: 18, falsePositives: 12, trueNegatives: 118, originalThreshold: 0.5, calibratedThreshold: 0.48 },
+      { name: "Type III", count: 150, truePositives: 60, falseNegatives: 15, falsePositives: 8, trueNegatives: 67, originalThreshold: 0.5, calibratedThreshold: 0.42 },
+      { name: "Type IV", count: 100, truePositives: 26, falseNegatives: 14, falsePositives: 6, trueNegatives: 54, originalThreshold: 0.5, calibratedThreshold: 0.38 },
+      { name: "Type V", count: 100, truePositives: 20, falseNegatives: 30, falsePositives: 5, trueNegatives: 45, originalThreshold: 0.5, calibratedThreshold: 0.3 },
+      { name: "Type VI", count: 50, truePositives: 11, falseNegatives: 39, falsePositives: 0, trueNegatives: 0, originalThreshold: 0.5, calibratedThreshold: 0.25 },
     ],
   },
   banking: {
